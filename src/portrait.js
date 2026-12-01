@@ -87,14 +87,14 @@
       hat: [],
     },
     kagaku: { // 科学者（ぼさぼさ髪、蝶ネクタイ）
-      ears: true, brows: 'bushy', mouth: 'mustache',
-      back: [['path', { d: 'M40 110 L30 84 L46 80 L38 54 L58 62 L60 34 L78 50 L92 24 L104 46 L120 24 L128 50 L146 36 L144 62 L166 56 L156 82 L172 88 L160 110 Z', fill: '#d9d6cf', role: 'white' }]],
+      ears: true, brows: 'soft', mouth: 'smile',
+      back: [['path', { d: 'M48 104 L42 86 L54 82 L50 62 L66 66 L70 46 L84 56 L96 40 L106 54 L120 42 L126 58 L140 50 L138 68 L152 66 L148 86 L156 90 L150 104 Z', fill: '#4a3a30', role: 'hair' }]],
       cloth: [
         ['polygon', { points: '22,240 44,182 86,168 114,168 156,182 178,240', fill: '#f4f3ef' }],
         ['polygon', { points: '86,168 100,214 114,168 100,180', fill: '#6f7680' }],
         ['polygon', { points: '84,174 100,182 84,190', fill: '#7a2f3a' }], ['polygon', { points: '116,174 100,182 116,190', fill: '#7a2f3a' }],
       ],
-      front: [['path', { d: 'M78 128 Q90 120 100 128 Q110 120 122 128 Q110 134 100 130 Q90 134 78 128 Z', fill: '#d9d6cf', role: 'white' }]],
+      front: [],
       hat: [],
     },
     hatsumei: { // 発明家（ゴーグル、作業着）
@@ -263,7 +263,7 @@
   function eyes(style) {
     return EYES.map(([x, y], k) => {
       const s = k === 0 ? 1 : -1;
-      if (style === 'gekiga') return el('polygon', { points: [x - 12 * s, y - 3, x + 10 * s, y + 2, x - 10 * s, y + 6].join(' ').replace(/(\S+) (\S+)/g, '$1,$2'), fill: '#0e0e0e', 'data-part': 'eye', 'data-cx': x, 'data-cy': y }) + el('circle', { cx: x - 2 * s, cy: y + 2, r: 1.6, fill: '#ffffff' });
+      if (style === 'gekiga') return el('polygon', { points: [x - 8 * s, y - 4, x + 12 * s, y + 1, x - 4 * s, y + 3].join(' ').replace(/(\S+) (\S+)/g, '$1,$2'), fill: '#0e0e0e', 'data-part': 'eye', 'data-cx': x, 'data-cy': y }) + el('circle', { cx: x, cy: y, r: 1.6, fill: '#ffffff' }); // 重心が (x, y)
       if (style === 'shoujo') return el('ellipse', { cx: x, cy: y + 2, rx: 11, ry: 14, fill: '#3b4a8a', 'data-part': 'eye', 'data-cx': x, 'data-cy': y }) + el('ellipse', { cx: x, cy: y + 6, rx: 7, ry: 8, fill: '#6f86d6' }) +
         el('circle', { cx: x - 4, cy: y - 4, r: 4, fill: '#ffffff' }) + el('path', { d: 'M' + (x + 5) + ' ' + (y + 6) + ' l1.5 3 3 1 -3 1 -1.5 3 -1.5 -3 -3 -1 3 -1 z', fill: '#ffffff' }) +
         el('path', { d: 'M' + (x - 12 * s) + ' ' + (y - 8) + ' l' + (-6 * s) + ' -6 M' + (x - 8 * s) + ' ' + (y - 11) + ' l' + (-4 * s) + ' -7', stroke: '#3a2f4a', 'stroke-width': 2, 'stroke-linecap': 'round', fill: 'none' });
@@ -317,7 +317,7 @@
     out.push(el('rect', { x: 86, y: 150, width: 28, height: 30, fill: st.skin, 'data-part': 'neck', stroke: style === 'tenuki' ? '#333333' : null, 'stroke-width': style === 'tenuki' ? 3 : null, 'fill-opacity': style === 'tenuki' ? 0.6 : null }));
     if (t.ears) for (const cx of [54, 146]) out.push(el('circle', { cx, cy: 108, r: 8, fill: st.skin, stroke: st.stroke, 'stroke-width': st.stroke ? st.sw - 1 : null }));
     // 顔の輪かく（中心・半径は固定）
-    if (style === 'tenuki') out.push(el('ellipse', { cx: 104, cy: 108, rx: 44, ry: 52, fill: st.skin, opacity: 0.8 }));
+    if (style === 'tenuki') out.push(el('ellipse', { cx: FACE.cx, cy: FACE.cy, rx: FACE.rx - 3, ry: FACE.ry - 3, fill: st.skin, opacity: 0.8 })); // 塗り残し風（位置は顔と同じ）
     out.push(el('ellipse', { cx: FACE.cx, cy: FACE.cy, rx: FACE.rx, ry: FACE.ry, fill: style === 'tenuki' ? 'none' : st.skin, stroke: st.stroke, 'stroke-width': st.stroke ? st.sw : null, 'data-part': 'face' }));
     if (style === 'gekiga') out.push(el('path', { d: 'M100 49 A46 56 0 0 1 100 161 Q112 140 108 105 Q112 70 100 49 Z', fill: '#a97f58', opacity: 0.6 }));
     if (t.bald && style !== 'tenuki') out.push(el('path', { d: 'M66 70 Q100 46 134 70', stroke: mixC(st.skin, '#ffffff', 0.5), 'stroke-width': 4, fill: 'none', 'stroke-linecap': 'round' }));

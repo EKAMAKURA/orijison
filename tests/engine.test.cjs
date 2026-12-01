@@ -201,3 +201,43 @@ test('不正な meta で止まる。同じ記録なら同じ状態（記録の�
   const r2 = JSON.parse(JSON.stringify(r)); r2.picks = { 0: Object.fromEntries(Object.entries(r.picks[0]).reverse()) };
   assert.deepEqual(play(ok, r), play(ok, r2));
 });
+
+test('値の固定（§9 H4）: mix・発表順・山・生没年・画風は決まった値になる（実装が変わったら気づく）', () => {
+  assert.equal(C.mix(11, 'order'), 3934920287);
+  assert.deepEqual(E.revealOrder(['p0', 'p1', 'p2'], 11), ['p2', 'p1', 'p0']);
+  assert.deepEqual(C.deck(D, 11).slice(0, 6), [61, 96, 78, 85, 98, 32]);
+  assert.equal(C.years(C.mix(11, 'years:p0')).text, '（前246〜前180）');
+  const f = E.figure(D, { seed: 11, hand: { p0: [0, 6, 31] }, picks: { p0: { a: 0, m: [1, 3], o: 2 } }, answers: { p0: null } }, 'p0');
+  assert.deepEqual(f.portrait.map((p) => p.type + ':' + p.style), ['busho:tenuki', 'hatsumei:tenuki', 'obousan:tenuki']);
+});
+
+test('早締めの後の引き直しは無効（全員の決定の後）・印違いの to は無視・遅れて届いた記録でも同じ結果', () => {
+  const m = meta(3); const r = rec();
+  allDone(m, r, 0, T0 + 5);                           // t1 = T0+5
+  r.reroll(0, 'p0', T0 + 6);                          // 早締めの後（本人の決定の後でもある）→ 無効
+  let st = play(m, r);
+  assert.equal(st.phase, 'answer'); assert.equal(st.cur.rerolled.p0, false);
+  r.to('merge:0', T0 + L.merge);                       // 場面が違う to → 無視
+  r.to('vote:0', T0 + 5 + L.answer);                   // 印違い → 無視
+  assert.equal(play(m, r).phase, 'answer');
+  // 遅れて届いた票（t は締め切り前）: 記録の並びが違っても同じ結果
+  const a = rec(), b = rec();
+  for (const x of [a, b]) { allDone(m, x, 0, T0 + 1); x.to('answer:0', T0 + 1 + L.answer); }
+  const s1 = play(m, a); let t = s1.start;
+  for (let i = 0; i < 3; i++) { a.to('reveal:0:' + i, t + L.reveal); b.to('reveal:0:' + i, t + L.reveal); t += L.reveal; }
+  a.vote(0, 'p0', 'p1', null, t + 3); a.vote(0, 'p1', 'p2', null, t + 1);
+  b.vote(0, 'p1', 'p2', null, t + 1); b.vote(0, 'p0', 'p1', null, t + 3);
+  a.to('vote:0', t + L.vote); b.to('vote:0', t + L.vote);
+  assert.deepEqual(play(m, a).rounds[0].hana, play(m, b).rounds[0].hana);
+});
+
+test('10人全員が引き直しても札が重ならない（再生で確かめる）', () => {
+  const m = meta(10); const r = rec();
+  for (const p of m.players) r.reroll(0, p, T0 + 1);
+  const st = play(m, r);
+  const all = m.players.map((p) => st.merge[p].hand).flat();
+  assert.ok(m.players.every((p) => st.merge[p].rerolled));
+  assert.equal(new Set(all).size, 30);
+  const firsts = m.players.map((p) => st.merge[p].hands[0]).flat();
+  assert.equal(new Set(all.concat(firsts)).size, 60, '最初の手札とも重ならない');
+});

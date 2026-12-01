@@ -76,7 +76,14 @@ button:disabled { opacity: .45; cursor: default; }
 .opt { min-height: 60px; display: flex; align-items: center; gap: 12px; text-align: left; border: 2px solid var(--waku); border-radius: 6px; background: var(--shiro); padding: 8px 12px; color: var(--sumi); width: 100%; }
 .opt .h { flex: none; width: 48px; height: 48px; border-radius: 50%; border: 2px dashed var(--waku); display: flex; align-items: center; justify-content: center; color: var(--aka); font-weight: 800; font-size: 13px; font-family: var(--mincho); }
 .opt.first, .opt.second { border-color: var(--aka); }
-.opt.first .h, .opt.second .h { border: 3px solid var(--aka); border-radius: 50% 45% 55% 48%; }
+.opt.first .h, .opt.second .h { border: 0; }
+.hana { position: relative; width: 48px; height: 48px; display: flex; align-items: center; justify-content: center; }
+.hana svg { position: absolute; inset: 2px; }
+.hana b { font-size: 11px; color: var(--aka); }
+.hana .draw { stroke-dasharray: 140; stroke-dashoffset: 140; animation: draw .5s ease-out forwards; }
+@keyframes draw { to { stroke-dashoffset: 0; } }
+.glow { animation: glow 1s ease-out; }
+@keyframes glow { 0% { background: var(--pen); box-shadow: 0 0 0 6px var(--pen); } 100% { background: transparent; box-shadow: none; } }
 .opt .tx { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .opt .tx b { font-family: var(--mincho); font-size: 18px; word-break: break-all; }
 .opt .tx span { font-size: 14px; color: var(--usu); word-break: break-all; }
@@ -109,7 +116,7 @@ button:disabled { opacity: .45; cursor: default; }
 #toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); background: var(--sumi); color: var(--shiro); padding: 10px 16px; border-radius: 20px; font-size: 14px; opacity: 0; transition: opacity .3s; pointer-events: none; z-index: 60; max-width: 90vw; }
 #toast.show { opacity: 1; } #toast.bad { background: var(--aka); }
 #conn { font-size: 11px; color: var(--usu); text-align: center; padding: 6px; }
-@media (prefers-reduced-motion: reduce) { .honke, .appear { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .honke, .appear, .glow { animation: none; } .hana .draw { animation: none; stroke-dashoffset: 0; } }
 </style>
 </head>
 <body>
@@ -219,6 +226,25 @@ button:disabled { opacity: .45; cursor: default; }
     tick: (last) => tone(last ? 1320 : 880, 0.1, 0, 'square', 0.12),
   };
   function once(key, fn) { if (S.fired[key]) return; S.fired[key] = true; try { fn(); } catch (e) { console.warn(e); } }
+  /** 紙ふぶき（本家・織ジソンジー降臨） */
+  function confetti() {
+    if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const cv = document.createElement('canvas'); if (!cv.getContext) return;
+    const ctx = cv.getContext('2d'); if (!ctx) return;
+    cv.style.cssText = 'position:fixed;inset:0;pointer-events:none;z-index:40';
+    document.body.append(cv);
+    const W = cv.width = window.innerWidth, H = cv.height = window.innerHeight;
+    const cols = ['#d9a441', '#f0c05a', '#c8372d', '#fffaf0', '#2b3a55'];
+    const ps = Array.from({ length: 120 }, () => ({ x: Math.random() * W, y: -Math.random() * H * 0.5, vx: (Math.random() - 0.5) * 2, vy: 2 + Math.random() * 3, r: Math.random() * 6.28, c: cols[Math.floor(Math.random() * cols.length)] }));
+    const t0 = Date.now();
+    (function frame() { ctx.clearRect(0, 0, W, H); for (const p of ps) { p.x += p.vx; p.y += p.vy; p.r += 0.1; ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.r); ctx.fillStyle = p.c; ctx.fillRect(-4, -2, 8, 4); ctx.restore(); } if (Date.now() - t0 < 4000) requestAnimationFrame(frame); else cv.remove(); })();
+  }
+  /** 赤ペンの花丸（描く動き）。n: 2 か 1 */
+  function hanamaruEl(n) {
+    const el = h('span', { class: 'hana' });
+    el.innerHTML = '<svg viewBox="0 0 48 48" width="44" height="44" aria-hidden="true"><path class="draw" d="M24 6 C36 6 42 14 41 24 C40 35 31 42 22 41 C12 40 6 32 7 22 C8 13 15 8 23 8 C30 9 35 13 35 21" fill="none" stroke="#c8372d" stroke-width="3" stroke-linecap="round"/></svg><b>' + (n === 2 ? '花丸2' : '花丸1') + '</b>';
+    return el;
+  }
 
   // ======== 画面の切り替え ========
   function show(key, build) {
@@ -515,14 +541,16 @@ button:disabled { opacity: .45; cursor: default; }
       const send = async (done) => {
         const p = pickNow(), sig = JSON.stringify(p);
         if (!done && sig === lastSent) return;
+        const peek = Math.max(S.pickN[key] || 0, Object.keys((S.view.table.picks[r] && S.view.table.picks[r][S.me]) || {}).length);
+        if (peek > 999 || (!done && peek > 990)) return; // 上限に近づいたら決定だけ書く（番号を使う前に判定）
         const n = nextN();
-        if (n > 999 || (!done && n > 990)) return; // 上限に近づいたら決定だけ書く
         lastSent = sig;
-        await G.Actions.pick(S.db, table.id, r, S.me, n, m.hi, p, done);
+        const ok = await G.Actions.pick(S.db, table.id, r, S.me, n, m.hi, p, done);
+        if (!ok && done) toast('決定を書けませんでした。もう一度押してください', true);
       };
       // 選び方は約1秒まとめて書く（時間切れのとき「その時点の選び方」で決まるため）
       const changed = () => { paint(); clearTimeout(timerId); timerId = setTimeout(() => send(false).catch(fail), 1000); };
-      const decide = h('button', { class: 'btn', style: 'flex:1.3', onclick: () => act(async () => { clearTimeout(timerId); SFX.merge(); await send(true); }, 'decide') }, 'これで決定');
+      const decide = h('button', { class: 'btn', style: 'flex:1.3', onclick: () => act(async () => { clearTimeout(timerId); SFX.merge(); nameEl.classList.add('glow'); await send(true); }, 'decide') }, 'これで決定');
       const paint = () => {
         nameEl.textContent = C.cut(hand, sel).name;
         headBtns.forEach((b, i) => b.classList.toggle('on', i <= sel.a));
@@ -539,7 +567,8 @@ button:disabled { opacity: .45; cursor: default; }
         h('div', { class: 'slot' }, h('div', { class: 'lbl' }, h('b', { text: 'まんなか' }), h('span', { class: 'note', text: '最初と最後の文字をタップ' })), h('div', { class: 'chars' }, midBtns), h('div', { class: 'row' }, midNote, skipBtn)),
         h('div', { class: 'slot' }, h('div', { class: 'lbl' }, h('b', { text: 'おしり' }), h('span', { class: 'note', text: 'どこから使うかタップ（最後の文字は必ず使う）' })), h('div', { class: 'chars' }, tailBtns), h('div', { class: 'note', text: '正体：' + hand[2].s })),
         h('div', { class: 'spacer' }), h('div', { style: 'display:flex;gap:10px' }, rrBtn, decide), abortButton(table, st));
-      S.tick = () => { const v = S.view; if (!v.st || v.st.phase !== 'merge') return; if (tm.upd(v.st.deadline, true) <= 0) decide.disabled = true; };
+      if (JSON.stringify(pickNow()) !== lastSent && (m.pick || sel.a !== C.initialPick(hand).a || sel.m || sel.o !== 0)) setTimeout(() => send(false).catch(fail), 0); // 画面を作り直したとき、未送信の選び方を送る
+      S.tick = () => { const v = S.view; if (!v.st || v.st.phase !== 'merge') return; if (tm.upd(v.st.deadline, true) <= 0) { decide.disabled = true; if (rrBtn) rrBtn.disabled = true; } };
       return S.tick;
     });
   }
@@ -600,7 +629,7 @@ button:disabled { opacity: .45; cursor: default; }
     const key = 'reveal:' + table.id + ':' + r + ':' + st.step;
     const f = E.figure(D, Object.assign({}, st.cur, { seed: table.meta.rounds[r].seed }), author);
     return show(key, (root) => {
-      once(key, () => { SFX.page(); if (f.honke) setTimeout(() => SFX.honke(), 400); });
+      once(key, () => { SFX.page(); if (f.honke) setTimeout(() => { SFX.honke(); confetti(); }, 400); });
       const nextBox = h('div'), left = h('div', { class: 'note center' });
       const slots = ['あたま', 'まんなか', 'おしり'], keys = ['head', 'mid', 'tail'];
       const src = h('div', { class: 'src appear', style: 'animation-delay:1.2s' }, f.hand.map((c, i) => {
@@ -633,7 +662,7 @@ button:disabled { opacity: .45; cursor: default; }
   // ======== 投票 ========
   function renderVote(table, st) {
     const r = st.round, key = 'vote:' + table.id + ':' + r;
-    const opts = st.P[r].filter((p) => p !== S.me);
+    const opts = st.cur.order.filter((p) => p !== S.me); // 発表順（無作為）。参加者の並び（名前順）だと作者が分かる
     const voted = st.voted[S.me], late = !voted && !!(table.votes[r] && table.votes[r][S.me]);
     const res = Object.assign({}, st.cur, { seed: table.meta.rounds[r].seed });
     if (voted || late) {
@@ -656,12 +685,12 @@ button:disabled { opacity: .45; cursor: default; }
         SFX.hanamaru(); paint();
       } }, marks[i], h('span', { class: 'tx' }, h('b', { text: f.name }), h('span', { text: f.answer || '……' }))); });
       const go = h('button', { class: 'btn', onclick: () => act(async () => { if (pick.first == null) return; const ok = await G.Actions.vote(S.db, table.id, r, S.me, pick.first, pick.second); if (!ok) toast('もう投票ずみです'); }, 'vote') }, '花丸をつける');
-      const paint = () => { btns.forEach((b, i) => { const a = opts[i]; b.classList.toggle('first', pick.first === a); b.classList.toggle('second', pick.second === a); marks[i].textContent = pick.first === a ? '花丸2' : pick.second === a ? '花丸1' : ''; }); go.disabled = pick.first == null; };
+      const paint = () => { btns.forEach((b, i) => { const a = opts[i]; b.classList.toggle('first', pick.first === a); b.classList.toggle('second', pick.second === a); marks[i].replaceChildren(...(pick.first === a ? [hanamaruEl(2)] : pick.second === a ? [hanamaruEl(1)] : [])); }); go.disabled = pick.first == null; };
       paint();
       put(root, topBar(), h('div', { class: 'head' }, h('div', { class: 't', text: (r + 1) + 'ラウンド目　投票' }), tm.left), tm.bar,
         h('div', { class: 'note', text: 'テーマ：' + themeOf(table, r) }), h('div', { class: 'mincho', style: 'font-size:19px', text: allow2 ? '一番に花丸2つ、二番に花丸1つ' : '一番の偉人に花丸2つ' }),
         h('div', { class: 'opts' }, btns), h('div', { class: 'note', text: '自分の偉人は出ません。' }), go, abortButton(table, st));
-      S.tick = () => { if (S.view.st && S.view.st.phase === 'vote') tm.upd(S.view.st.deadline, true); };
+      S.tick = () => { if (S.view.st && S.view.st.phase === 'vote' && tm.upd(S.view.st.deadline, true) <= 0) go.disabled = true; };
       return S.tick;
     });
   }

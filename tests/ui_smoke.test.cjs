@@ -8,6 +8,7 @@ const vm = require('node:vm');
 const F = require('../src/famnet.js');
 const G = require('../src/game.js');
 const C = require('../src/cards.js');
+const E = require('../src/engine.js');
 const { createMock } = require('./mock_rtdb.cjs');
 const { combinedRules } = require(path.join(__dirname, '..', '..', 'ゲーム仕様書', 'tools', 'make_rules.cjs'));
 
@@ -174,6 +175,8 @@ test('画面: 3人で 入口→待合室→合体（タップ・引き直し・�
       for (const u of users) {
         const opts = u.appEl.all().filter((e) => e.tagName === 'BUTTON' && e.className.includes('opt'));
         assert.equal(opts.length, 2, '自分の偉人は出ない');
+        const vst = view().st, ord = vst.cur.order.filter((p) => p !== pidOf(u));
+        assert.deepEqual(opts.map((o) => o.all().find((e) => e.tagName === 'B').textContent), ord.map((p) => E.figure(D, Object.assign({}, vst.cur, { seed: view().table.meta.rounds[r].seed }), p).name), '選択肢は発表順（名前順だと作者が分かる）');
         opts[0].fire('click'); btn(u, /^花丸をつける$/).fire('click');
       }
       await until(() => users.every((u) => has(u, /ラウンド目　結果/) && has(u, /作った人：/)), '結果');

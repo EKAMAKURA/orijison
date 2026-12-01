@@ -44,7 +44,12 @@ test('位置の決まり: 顔は中心(100,105)・半径46×56、目は y=104・
     const eyes = parts(s, 'eye');
     assert.equal(eyes.length, 2, where + ' 目');
     assert.deepEqual(eyes.map((e) => [Number(attr(e, 'data-cx')), Number(attr(e, 'data-cy'))]), [[82, 104], [118, 104]], where + ' 目の位置');
-    for (const e of eyes) { const cx = attr(e, 'cx'), cy = attr(e, 'cy'); if (cx) { assert.ok(Math.abs(cx - attr(e, 'data-cx')) <= 2 && Math.abs(cy - attr(e, 'data-cy')) <= 3, where + ' 目の描く位置'); } }
+    for (const e of eyes) {
+      // 実際に描いた位置: 円・だ円は中心、多角形は点の重心
+      let cx = attr(e, 'cx'), cy = attr(e, 'cy');
+      if (cx == null) { const pts = attr(e, 'points').trim().split(/\s+/).map((q) => q.split(',').map(Number)); cx = pts.reduce((s2, q) => s2 + q[0], 0) / pts.length; cy = pts.reduce((s2, q) => s2 + q[1], 0) / pts.length; }
+      assert.ok(Math.abs(cx - attr(e, 'data-cx')) <= 2 && Math.abs(cy - attr(e, 'data-cy')) <= 3, where + ' 目の描く位置 ' + cx + ',' + cy);
+    }
     const mouth = parts(s, 'mouth');
     assert.equal(mouth.length, 1, where + ' 口');
     const ys = (attr(mouth[0], 'd') || '').match(/-?\d+(\.\d+)?/g);
