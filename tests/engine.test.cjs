@@ -208,7 +208,7 @@ test('値の固定（§9 H4）: mix・発表順・山・生没年・画風は決
   assert.deepEqual(C.deck(D, 11).slice(0, 6), [61, 96, 78, 85, 98, 32]);
   assert.equal(C.years(C.mix(11, 'years:p0')).text, '（前246〜前180）');
   const f = E.figure(D, { seed: 11, hand: { p0: [0, 6, 31] }, picks: { p0: { a: 0, m: [1, 3], o: 2 } }, answers: { p0: null } }, 'p0');
-  assert.deepEqual(f.portrait.map((p) => p.type + ':' + p.style), ['busho:tenuki', 'hatsumei:tenuki', 'obousan:tenuki']);
+  assert.deepEqual(f.portrait.map((p) => p.type + ':' + p.style + ':' + p.v), ['busho:tenuki:1494621615', 'hatsumei:tenuki:1074338844', 'obousan:shoujo:2092580369']);
 });
 
 test('早締めの後の引き直しは無効（全員の決定の後）・印違いの to は無視・遅れて届いた記録でも同じ結果', () => {

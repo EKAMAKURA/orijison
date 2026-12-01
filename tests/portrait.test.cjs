@@ -35,9 +35,12 @@ test('型16×画風5 すべてが作れて、形が正しい SVG（外部参照�
   assert.throws(() => P.svg('nope', 'futsuu'), /型か画風/);
 });
 
-test('位置の決まり: 顔は中心(100,105)・半径46×56、目は y=104・x=82/118、口は y≈140、首は x=86〜114・y=150 から', () => {
-  for (const t of P.TYPES) for (const st of P.STYLES) {
-    const s = P.svg(t, st), where = t + '/' + st;
+test('位置の決まり: 顔は中心(100,105)・半径46×56、目は y=104・x=82/118、口は y≈140、首は x=86〜114・y=150 から（個性のくじの全種類でも）', () => {
+  const vs = [undefined].concat(Array.from({ length: 40 }, (_, i) => i * 7919 + 1));
+  for (const t of P.TYPES) for (const st of P.STYLES) for (const v of vs) {
+    const s = P.svg(t, st, null, v), where = t + '/' + st + '/' + v;
+    assert.equal(wellFormed(s), null, where + ': ' + wellFormed(s));
+    assert.ok(!/NaN|undefined|null/.test(s), where + ' に NaN');
     const face = parts(s, 'face');
     assert.equal(face.length, 1, where + ' 顔');
     assert.deepEqual(['cx', 'cy', 'rx', 'ry'].map((k) => Number(attr(face[0], k))), [100, 105, 46, 56], where + ' 顔の位置');
@@ -47,8 +50,9 @@ test('位置の決まり: 顔は中心(100,105)・半径46×56、目は y=104・
     for (const e of eyes) {
       // 実際に描いた位置: 円・だ円は中心、多角形は点の重心
       let cx = attr(e, 'cx'), cy = attr(e, 'cy');
+      if (cx == null && attr(e, 'd')) { const n = attr(e, 'd').match(/-?\d+(\.\d+)?/g).map(Number), xs = n.filter((_, i) => i % 2 === 0), ys = n.filter((_, i) => i % 2 === 1); cx = (Math.min(...xs) + Math.max(...xs)) / 2; cy = (Math.min(...ys) + Math.max(...ys)) / 2; }
       if (cx == null) { const pts = attr(e, 'points').trim().split(/\s+/).map((q) => q.split(',').map(Number)); cx = pts.reduce((s2, q) => s2 + q[0], 0) / pts.length; cy = pts.reduce((s2, q) => s2 + q[1], 0) / pts.length; }
-      assert.ok(Math.abs(cx - attr(e, 'data-cx')) <= 2 && Math.abs(cy - attr(e, 'data-cy')) <= 3, where + ' 目の描く位置 ' + cx + ',' + cy);
+      assert.ok(Math.abs(cx - attr(e, 'data-cx')) <= 2 && Math.abs(cy - attr(e, 'data-cy')) <= 4, where + ' 目の描く位置 ' + cx + ',' + cy);
     }
     const mouth = parts(s, 'mouth');
     assert.equal(mouth.length, 1, where + ' 口');
@@ -79,4 +83,13 @@ test('段ごとの画風は乱数で決まる（同じ乱数なら同じ）', ()
   const seen = new Set();
   for (let s = 1; s < 200; s++) for (const st of P.stylesFor(lcg(s), 3)) seen.add(st);
   assert.deepEqual([...seen].sort(), P.STYLES.slice().sort(), '5つの画風がどれも出る');
+});
+
+test('個性のくじ: 同じ型・画風でも種で絵が変わる（表情・口・色・小物が散らばる）', () => {
+  const seen = { expr: new Set(), mouth: new Set(), acc: new Set() };
+  const svgs = new Set();
+  for (let v = 1; v <= 300; v++) { const V = P.variant(v * 7919); seen.expr.add(V.expr); seen.mouth.add(V.mouth); seen.acc.add(V.acc); svgs.add(P.svg('busho', 'futsuu', null, v * 7919)); }
+  assert.ok(seen.expr.size >= 7 && seen.mouth.size >= 6 && seen.acc.size >= 8, '種類が散らばる');
+  assert.ok(svgs.size > 100, '違う絵がたくさん出る: ' + svgs.size);
+  assert.equal(P.svg('busho', 'futsuu', null, 42), P.svg('busho', 'futsuu', null, 42), '同じ種なら同じ絵');
 });

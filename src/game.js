@@ -110,7 +110,7 @@
       by: pid, maker: cut(st.names[pid] || '', 12), hanamaru: res.hana[pid] || 0, t: F.SERVER_TIME,
     };
     if (f.answer) e.answer = cut(f.answer, 15);
-    if (f.portrait.length) e.portrait = f.portrait.map((p) => p.type + ':' + p.style);
+    if (f.portrait.length) e.portrait = f.portrait.map((p) => p.type + ':' + p.style + ':' + p.v);
     return e;
   }
 

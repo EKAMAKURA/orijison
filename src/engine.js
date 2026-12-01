@@ -225,7 +225,7 @@
     const pc = C.portraitCards(hand, pick);
     const rnd = C.lcg(C.mix(res.seed, 'styles:' + pid));
     const styles = ['futsuu', 'gekiga', 'shoujo', 'tenuki', 'anime'];
-    const portrait = pc.map((c) => ({ type: c.p, style: styles[Math.floor(rnd() * styles.length)] }));
+    const portrait = pc.map((c) => ({ type: c.p, style: styles[Math.floor(rnd() * styles.length)], v: Math.floor(rnd() * 2147483647) })); // v: 個性（表情・色・小物）の種
     return { hand, pick, name: cut.name, parts: cut.parts, intro, years, portrait, honke: C.isHonke(hand, pick), answer: res.answers ? res.answers[pid] : null };
   }
 

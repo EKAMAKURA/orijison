@@ -434,7 +434,7 @@ button:disabled { opacity: .45; cursor: default; }
   setInterval(() => { if (S.screenKey === 'lobby' && S.update) S.update(); }, 5000);
 
   // ======== 人物年表（殿堂） ========
-  const parsePortrait = (arr) => (Array.isArray(arr) ? arr : arr && typeof arr === 'object' ? Object.values(arr) : []).map((s) => { const [type, style] = String(s).split(':'); return { type, style }; }).filter((x) => P.TYPES.includes(x.type) && P.STYLES.includes(x.style));
+  const parsePortrait = (arr) => (Array.isArray(arr) ? arr : arr && typeof arr === 'object' ? Object.values(arr) : []).map((s) => { const [type, style, v] = String(s).split(':'); return { type, style, v: v == null || v === '' ? undefined : Number(v) }; }).filter((x) => P.TYPES.includes(x.type) && P.STYLES.includes(x.style));
   const fmtDate = (t) => { const d = new Date(t); return isNaN(d) ? '' : d.getFullYear() + '/' + (d.getMonth() + 1) + '/' + d.getDate(); };
   function hallItem(x) {
     return h('div', { class: 'hall-item' }, portraitEl(parsePortrait(x.portrait), 90),

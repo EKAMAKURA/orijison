@@ -217,36 +217,55 @@
   };
   const TYPES = Object.keys(T);
 
-  // ---- 画風 ----
+  // ---- 画風（差を大げさに） ----
   const S = {
     futsuu: { bg: '#e6dcc0', skin: '#f1d3b0', col: (c) => c, stroke: null, sw: 0, line: '#1d1a1a' },
-    gekiga: { bg: '#d6cbae', skin: '#dcb489', col: (c) => mixC(c, '#0e0e0e', 0.35), stroke: '#0e0e0e', sw: 4, line: '#0e0e0e' },
-    shoujo: { bg: '#f7e1e6', skin: '#fbe3d0', col: (c) => mixC(c, '#fff0f6', 0.5), stroke: null, sw: 0, line: '#3a2f4a' },
-    tenuki: { bg: '#efe7d2', skin: '#f1d3b0', col: (c) => c, stroke: '#333333', sw: 3, line: '#333333' },
-    anime: { bg: '#eaf2f6', skin: '#fbdcc0', col: (c) => mixC(c, '#ffffff', 0.12), stroke: '#3a3030', sw: 2.5, line: '#3a3030' },
+    gekiga: { bg: '#cfc3a3', skin: '#d7aa7c', col: (c) => mixC(c, '#0e0e0e', 0.42), stroke: '#0e0e0e', sw: 5, line: '#0e0e0e' },
+    shoujo: { bg: '#f9dfe8', skin: '#fde8d8', col: (c) => mixC(c, '#fff0f6', 0.55), stroke: null, sw: 0, line: '#3a2f4a' },
+    tenuki: { bg: '#f2ebd8', skin: '#f1d3b0', col: (c) => c, stroke: '#333333', sw: 3, line: '#333333' },
+    anime: { bg: '#dcecf6', skin: '#fcdcc0', col: (c) => mixC(c, '#ffffff', 0.15), stroke: '#3a3030', sw: 3, line: '#3a3030' },
   };
 
-  const esc = (v) => String(v).replace(/[<>&"]/g, (ch) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;' }[ch]));
-  const el = (tag, a, inner) => '<' + tag + Object.keys(a).filter((k) => a[k] != null).map((k) => ' ' + k + '="' + esc(a[k]) + '"').join('') + (inner == null ? '/>' : '>' + inner + '</' + tag + '>');
+  // ---- 個性（同じ型でも発表ごとに変わる。v は整数の種） ----
+  const EXPR = ['normal', 'normal', 'happy', 'surprised', 'wink', 'half', 'dizzy', 'shiro'];
+  const MOUTH = ['type', 'type', 'grin', 'open', 'wavy', 'frown', 'smirk'];
+  const TINT = [null, null, '#c8372d', '#2b6a8a', '#4f8a4a', '#8a4fa0', '#d9a441', '#2f2f2f'];
+  const HAIR = [null, null, '#5a3a28', '#8a6a40', '#9a9a9a', '#2a3a6a', '#7a2a2a'];
+  const ACC = ['none', 'none', 'mole', 'sweat', 'bandage', 'swirl', 'anger', 'glasses', 'mustache'];
+  function variant(v) {
+    if (v == null) return { expr: 'normal', mouth: 'type', tint: null, hair: null, acc: 'none', jx: 0, jy: 0 };
+    let x = (v >>> 0) || 1;
+    const r = () => { x = (Math.imul(x, 1664525) + 1013904223) >>> 0; return x / 4294967296; };
+    const pick = (a) => a[Math.floor(r() * a.length)];
+    return { expr: pick(EXPR), mouth: pick(MOUTH), tint: pick(TINT), hair: pick(HAIR), acc: pick(ACC), jx: Math.round(r() * 6 - 3), jy: Math.round(r() * 6 - 3) };
+  }
 
-  /** 部品1つを画風で描く */
-  function shape(sh, st, style) {
+  const esc = (v) => String(v).replace(/[<>&"]/g, (ch) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;' }[ch]));
+  const el = (tag, a, inner) => (a = a || {}, '<' + tag) + Object.keys(a).filter((k) => a[k] != null).map((k) => ' ' + k + '="' + esc(a[k]) + '"').join('') + (inner == null ? '/>' : '>' + inner + '</' + tag + '>');
+
+  /** 部品1つを画風と個性で描く */
+  function shape(sh, st, style, V, layer) {
     const [tag, a] = sh;
     const role = a.role;
     const isLine = a.stroke && !a.fill && tag !== 'g';
-    const color = (c) => (role === 'skin' ? st.skin : st.col(c));
+    const tinted = (c) => (layer === 'cloth' && V.tint && role !== 'skin' && role !== 'white' && role !== 'frill' ? mixC(c, V.tint, 0.5) : c);
+    const haired = (c) => (role === 'hair' && V.hair ? mixC(c, V.hair, 0.7) : c);
+    const color = (c) => (role === 'skin' ? st.skin : st.col(haired(tinted(c))));
+    // 手抜きは顔以外の部品をちょっとずらす（へろへろ感）
+    const tf = style === 'tenuki' && (layer === 'cloth' || layer === 'back' || layer === 'hat') ? 'translate(' + V.jx + ',' + V.jy + ') rotate(' + (V.jx * 0.6) + ' 100 120)' : null;
     if (tag === 'g') { // 丸の集まり（かつら・フリル）
-      const fill = st.col(a.fill), stroke = style === 'tenuki' ? st.stroke : style === 'gekiga' || style === 'anime' ? st.stroke : st.col(a.stroke);
-      const sw = style === 'gekiga' ? 2.5 : style === 'anime' ? 2 : style === 'tenuki' ? 2.5 : 1.5;
+      const fill = st.col(haired(a.fill)), stroke = style === 'tenuki' || style === 'gekiga' || style === 'anime' ? st.stroke : st.col(a.stroke);
+      const sw = style === 'gekiga' ? 3 : style === 'anime' ? 2.5 : style === 'tenuki' ? 2.5 : 1.5;
       const inner = (a.circles || []).map(([cx, cy, r]) => el('circle', { cx, cy, r })).join('') + (a.ellipses || []).map(([cx, cy, rx, ry]) => el('ellipse', { cx, cy, rx, ry })).join('');
-      return el('g', { fill: style === 'tenuki' ? 'none' : fill, stroke, 'stroke-width': sw }, inner);
+      return el('g', { fill: style === 'tenuki' ? 'none' : fill, stroke, 'stroke-width': sw, transform: tf }, inner);
     }
     const base = Object.assign({}, a);
     delete base.role; delete base.w;
+    if (tf) base.transform = tf;
     if (isLine) {
       base.fill = 'none';
-      base.stroke = role === 'line' ? (style === 'futsuu' ? a.stroke : st.line) : color(a.stroke);
-      base['stroke-width'] = (a.w || 3) * (style === 'gekiga' ? 1.4 : style === 'tenuki' ? 0.8 : 1);
+      base.stroke = role === 'line' ? (style === 'futsuu' ? haired(a.stroke) : st.line) : color(a.stroke);
+      base['stroke-width'] = (a.w || 3) * (style === 'gekiga' ? 1.6 : style === 'tenuki' ? 0.8 : style === 'anime' ? 1.1 : 1);
       base['stroke-linecap'] = 'round'; base['stroke-linejoin'] = 'round';
       return el(tag, base);
     }
@@ -254,101 +273,147 @@
     if (a.stroke) { base.stroke = st.stroke || color(a.stroke); base['stroke-width'] = st.sw || a.w || 2; }
     if (style === 'tenuki') { // 手抜き: 線だけ、塗りは薄く・塗り残し
       base.stroke = st.stroke; base['stroke-width'] = st.sw; base['stroke-linejoin'] = 'round';
-      base['fill-opacity'] = role === 'hair' ? 0.55 : 0.28;
+      base['fill-opacity'] = role === 'hair' ? 0.5 : 0.22;
     } else if (st.stroke) { base.stroke = st.stroke; base['stroke-width'] = st.sw; base['stroke-linejoin'] = 'round'; }
     return el(tag, base);
   }
 
-  /** 目（画風ごと。中心は EYES） */
-  function eyes(style) {
+  /** 目（中心は EYES。data-part の要素は、描いた位置が目の中心になる形にする） */
+  function eyes(style, V, st) {
+    const line = style === 'futsuu' ? '#1d1a1a' : st.line;
+    const w = style === 'gekiga' ? 4.5 : style === 'anime' ? 3 : 3;
+    const mark = (x, y) => ({ 'data-part': 'eye', 'data-cx': x, 'data-cy': y });
     return EYES.map(([x, y], k) => {
       const s = k === 0 ? 1 : -1;
-      if (style === 'gekiga') return el('polygon', { points: [x - 8 * s, y - 4, x + 12 * s, y + 1, x - 4 * s, y + 3].join(' ').replace(/(\S+) (\S+)/g, '$1,$2'), fill: '#0e0e0e', 'data-part': 'eye', 'data-cx': x, 'data-cy': y }) + el('circle', { cx: x, cy: y, r: 1.6, fill: '#ffffff' }); // 重心が (x, y)
-      if (style === 'shoujo') return el('ellipse', { cx: x, cy: y + 2, rx: 11, ry: 14, fill: '#3b4a8a', 'data-part': 'eye', 'data-cx': x, 'data-cy': y }) + el('ellipse', { cx: x, cy: y + 6, rx: 7, ry: 8, fill: '#6f86d6' }) +
-        el('circle', { cx: x - 4, cy: y - 4, r: 4, fill: '#ffffff' }) + el('path', { d: 'M' + (x + 5) + ' ' + (y + 6) + ' l1.5 3 3 1 -3 1 -1.5 3 -1.5 -3 -3 -1 3 -1 z', fill: '#ffffff' }) +
-        el('path', { d: 'M' + (x - 12 * s) + ' ' + (y - 8) + ' l' + (-6 * s) + ' -6 M' + (x - 8 * s) + ' ' + (y - 11) + ' l' + (-4 * s) + ' -7', stroke: '#3a2f4a', 'stroke-width': 2, 'stroke-linecap': 'round', fill: 'none' });
-      if (style === 'tenuki') return el('circle', { cx: x + (k ? 1 : 0), cy: y + (k ? 1 : -1), r: 3, fill: '#333333', 'data-part': 'eye', 'data-cx': x, 'data-cy': y });
-      if (style === 'anime') return el('ellipse', { cx: x, cy: y, rx: 3.2, ry: 4.2, fill: '#2a2424', 'data-part': 'eye', 'data-cx': x, 'data-cy': y });
-      return el('circle', { cx: x, cy: y, r: 4, fill: '#1d1a1a', 'data-part': 'eye', 'data-cx': x, 'data-cy': y });
+      const ex = V.expr === 'wink' && k === 1 ? 'happy' : V.expr === 'wink' ? 'normal' : V.expr;
+      if (ex === 'happy') return el('path', Object.assign({ d: 'M' + (x - 8) + ' ' + (y + 2) + ' Q' + x + ' ' + (y - 8) + ' ' + (x + 8) + ' ' + (y + 2), stroke: line, 'stroke-width': w, fill: 'none', 'stroke-linecap': 'round' }, mark(x, y)));
+      if (ex === 'surprised' || ex === 'shiro') {
+        const R = style === 'shoujo' ? 12 : 8;
+        return el('circle', Object.assign({ cx: x, cy: y, r: R, fill: '#ffffff', stroke: line, 'stroke-width': style === 'gekiga' ? 3.5 : 2.5 }, mark(x, y))) + (ex === 'surprised' ? el('circle', { cx: x, cy: y, r: style === 'shoujo' ? 4 : 2.5, fill: line }) : '');
+      }
+      if (ex === 'half') return el('circle', Object.assign({ cx: x, cy: y, r: 4, fill: line }, mark(x, y))) + el('path', { d: 'M' + (x - 9) + ' ' + (y - 2) + ' L' + (x + 9) + ' ' + (y - 2), stroke: line, 'stroke-width': w + 1, 'stroke-linecap': 'round' });
+      if (ex === 'dizzy') return el('circle', Object.assign({ cx: x, cy: y, r: 7, fill: 'none', stroke: line, 'stroke-width': 2 }, mark(x, y))) + el('circle', { cx: x, cy: y, r: 3.5, fill: 'none', stroke: line, 'stroke-width': 2 });
+      // ふつうの目（画風ごと）
+      if (style === 'gekiga') return el('polygon', Object.assign({ points: [x - 8 * s, y - 4, x + 12 * s, y + 1, x - 4 * s, y + 3].join(' ').replace(/(\S+) (\S+)/g, '$1,$2'), fill: '#0e0e0e' }, mark(x, y))) + el('circle', { cx: x, cy: y, r: 1.6, fill: '#ffffff' });
+      if (style === 'shoujo') return el('ellipse', Object.assign({ cx: x, cy: y, rx: 13, ry: 17, fill: '#3b4a8a' }, mark(x, y))) + el('ellipse', { cx: x, cy: y + 5, rx: 8.5, ry: 10, fill: '#6f86d6' }) +
+        el('circle', { cx: x - 5, cy: y - 6, r: 5, fill: '#ffffff' }) + el('circle', { cx: x + 5, cy: y + 7, r: 2.2, fill: '#ffffff' }) + el('path', { d: 'M' + (x + 5) + ' ' + (y - 3) + ' l1.5 3 3 1 -3 1 -1.5 3 -1.5 -3 -3 -1 3 -1 z', fill: '#ffffff' }) +
+        el('path', { d: 'M' + (x - 13 * s) + ' ' + (y - 10) + ' l' + (-7 * s) + ' -6 M' + (x - 9 * s) + ' ' + (y - 14) + ' l' + (-5 * s) + ' -7 M' + (x - 3 * s) + ' ' + (y - 17) + ' l' + (-2 * s) + ' -7', stroke: '#3a2f4a', 'stroke-width': 2.2, 'stroke-linecap': 'round', fill: 'none' });
+      if (style === 'tenuki') return el('circle', Object.assign({ cx: x, cy: y, r: k ? 4.5 : 2.5, fill: '#333333' }, mark(x, y))); // 大きさがそろわない
+      if (style === 'anime') return el('ellipse', Object.assign({ cx: x, cy: y, rx: 3.5, ry: 4.5, fill: '#2a2424' }, mark(x, y)));
+      return el('circle', Object.assign({ cx: x, cy: y, r: 4, fill: '#1d1a1a' }, mark(x, y)));
     }).join('');
   }
-  function brows(kind, style, st) {
+  function brows(kind, style, st, V) {
     const c = style === 'futsuu' ? '#1d1a1a' : st.line;
-    const w = (style === 'gekiga' ? 9 : style === 'tenuki' ? 3 : style === 'anime' ? 3 : style === 'shoujo' ? 2 : 4);
-    const d = { angry: 'M70 88 L90 94 M130 88 L110 94', arched: 'M72 92 Q82 86 92 92 M108 92 Q118 86 128 92', soft: 'M73 92 Q82 89 91 92 M109 92 Q118 89 127 92', bushy: 'M68 90 Q80 82 92 90 M108 90 Q120 82 132 90' }[kind];
-    if (kind === 'mayu') return el('ellipse', { cx: 82, cy: 85, rx: 6, ry: 4, fill: mixC(c, '#e6dcc0', 0.3) }) + el('ellipse', { cx: 118, cy: 85, rx: 6, ry: 4, fill: mixC(c, '#e6dcc0', 0.3) });
-    return el('path', { d, stroke: c, 'stroke-width': kind === 'bushy' ? w + 2 : w, 'stroke-linecap': style === 'gekiga' ? 'square' : 'round', fill: 'none' });
+    const w = (style === 'gekiga' ? 11 : style === 'tenuki' ? 3 : style === 'anime' ? 3.5 : style === 'shoujo' ? 2 : 4);
+    const k = V.expr === 'surprised' ? 'arched' : V.mouth === 'frown' && kind === 'soft' ? 'angry' : kind;
+    const lift = V.expr === 'surprised' ? -6 : 0;
+    const d = { angry: 'M70 88 L90 94 M130 88 L110 94', arched: 'M72 92 Q82 86 92 92 M108 92 Q118 86 128 92', soft: 'M73 92 Q82 89 91 92 M109 92 Q118 89 127 92', bushy: 'M68 90 Q80 82 92 90 M108 90 Q120 82 132 90' }[k];
+    if (k === 'mayu') return el('ellipse', { cx: 82, cy: 85 + lift, rx: 6, ry: 4, fill: mixC(c, '#e6dcc0', 0.3) }) + el('ellipse', { cx: 118, cy: 85 + lift, rx: 6, ry: 4, fill: mixC(c, '#e6dcc0', 0.3) });
+    return el('path', { d, transform: lift ? 'translate(0,' + lift + ')' : null, stroke: c, 'stroke-width': k === 'bushy' ? w + 2 : w, 'stroke-linecap': style === 'gekiga' ? 'square' : 'round', fill: 'none' });
   }
-  function nose(style, st) {
+  function nose(style) {
     if (style === 'tenuki') return '';
     if (style === 'shoujo') return el('circle', { cx: 100, cy: 124, r: 1.5, fill: '#c79a7a' });
     if (style === 'anime') return el('path', { d: 'M97 120 Q100 123 103 120', stroke: '#c48a6a', 'stroke-width': 2, fill: 'none', 'stroke-linecap': 'round' });
-    if (style === 'gekiga') return el('path', { d: 'M100 104 L92 126 L106 126', fill: 'none', stroke: '#0e0e0e', 'stroke-width': 4, 'stroke-linejoin': 'round' });
+    if (style === 'gekiga') return el('path', { d: 'M100 102 L90 127 L107 127', fill: 'none', stroke: '#0e0e0e', 'stroke-width': 5, 'stroke-linejoin': 'round' });
     return el('path', { d: 'M100 110 L97 122 L103 122', fill: 'none', stroke: '#b98d63', 'stroke-width': 2 });
   }
-  /** 口（y≈140）。型の口の種類と画風 */
-  function mouth(kind, style, st) {
+  /** 口（y≈140）。個性の口 → 型の口 → 画風 */
+  function mouth(kind, style, st, V) {
     const c = style === 'futsuu' ? '#8a3b2e' : style === 'shoujo' ? '#d2607a' : st.line;
-    const w = style === 'gekiga' ? 4 : style === 'tenuki' ? 3 : style === 'anime' ? 2.5 : 3;
-    if (kind === 'hidden') return el('path', { d: 'M94 141 L106 141', stroke: c, 'stroke-width': w, 'stroke-linecap': 'round', 'data-part': 'mouth' });
-    if (style === 'tenuki') return el('path', { d: 'M90 141 L110 142', stroke: '#333333', 'stroke-width': 3, 'stroke-linecap': 'round', 'data-part': 'mouth' });
-    if (kind === 'small') return el('ellipse', { cx: 100, cy: 139, rx: 5, ry: 3.5, fill: style === 'gekiga' ? '#7a1f1a' : '#c8372d', 'data-part': 'mouth' });
-    if (kind === 'firm' || style === 'gekiga') return el('path', { d: 'M90 142 L110 142', stroke: c, 'stroke-width': w, 'stroke-linecap': 'round', 'data-part': 'mouth' });
-    return el('path', { d: 'M88 137 Q100 148 112 137', fill: 'none', stroke: c, 'stroke-width': w, 'stroke-linecap': 'round', 'data-part': 'mouth' });
+    const w = style === 'gekiga' ? 5 : style === 'tenuki' ? 3 : style === 'anime' ? 3 : 3;
+    const m = { 'data-part': 'mouth' };
+    if (kind === 'hidden') return el('path', Object.assign({ d: 'M94 141 L106 141', stroke: c, 'stroke-width': w, 'stroke-linecap': 'round' }, m));
+    if (V.mouth === 'grin') return el('path', Object.assign({ d: 'M84 136 Q100 152 116 136 Z', fill: '#ffffff', stroke: c, 'stroke-width': w - 0.5, 'stroke-linejoin': 'round' }, m)) + el('path', { d: 'M88 139 L112 139', stroke: c, 'stroke-width': 1.5 });
+    if (V.mouth === 'open') return el('ellipse', Object.assign({ cx: 100, cy: 141, rx: 6, ry: 8, fill: '#7a2a2a', stroke: st.stroke || null, 'stroke-width': st.stroke ? 2 : null }, m));
+    if (V.mouth === 'wavy') return el('path', Object.assign({ d: 'M86 141 Q90 136 94 141 Q98 146 102 141 Q106 136 110 141 Q113 145 115 141', fill: 'none', stroke: c, 'stroke-width': w - 0.5, 'stroke-linecap': 'round' }, m));
+    if (V.mouth === 'frown') return el('path', Object.assign({ d: 'M88 144 Q100 134 112 144', fill: 'none', stroke: c, 'stroke-width': w, 'stroke-linecap': 'round' }, m));
+    if (V.mouth === 'smirk') return el('path', Object.assign({ d: 'M88 141 Q102 143 113 135', fill: 'none', stroke: c, 'stroke-width': w, 'stroke-linecap': 'round' }, m));
+    if (style === 'tenuki') return el('path', Object.assign({ d: 'M90 141 L110 142', stroke: '#333333', 'stroke-width': 3, 'stroke-linecap': 'round' }, m));
+    if (kind === 'small') return el('ellipse', Object.assign({ cx: 100, cy: 139, rx: 5, ry: 3.5, fill: style === 'gekiga' ? '#7a1f1a' : '#c8372d' }, m));
+    if (kind === 'firm' || style === 'gekiga') return el('path', Object.assign({ d: 'M90 142 L110 142', stroke: c, 'stroke-width': w, 'stroke-linecap': 'round' }, m));
+    return el('path', Object.assign({ d: 'M88 137 Q100 148 112 137', fill: 'none', stroke: c, 'stroke-width': w, 'stroke-linecap': 'round' }, m));
   }
-  function background(style) {
-    if (style === 'gekiga') return el('path', { d: 'M0 30 L60 0 M0 70 L140 0 M0 110 L200 10 M0 150 L200 50 M20 180 L200 90 M120 170 L200 130', stroke: '#8d8368', 'stroke-width': 2 });
-    if (style === 'shoujo') return el('g', { fill: '#ffffff' }, ['M30 30 L34 42 L46 46 L34 50 L30 62 L26 50 L14 46 L26 42 Z', 'M170 20 L173 29 L182 32 L173 35 L170 44 L167 35 L158 32 L167 29 Z', 'M172 150 L175 159 L184 162 L175 165 L172 174 L169 165 L160 162 L169 159 Z'].map((d) => el('path', { d })).join('')) +
-      el('g', { fill: '#f2a7bb' }, [[22, 120], [32, 112], [34, 124], [178, 92], [186, 100], [176, 104]].map(([cx, cy]) => el('circle', { cx, cy, r: 6.5 })).join(''));
-    if (style === 'anime') return el('circle', { cx: 168, cy: 34, r: 14, fill: '#fff6c8' });
+  /** 小物（顔の上。位置の決まりに関わる部品は動かさない） */
+  function accessory(V, style, st) {
+    const line = style === 'futsuu' ? '#1d1a1a' : st.line;
+    switch (V.acc) {
+      case 'mole': return el('circle', { cx: 120, cy: 128, r: 2.2, fill: '#3a2a20' });
+      case 'sweat': return el('path', { d: 'M134 80 Q128 92 134 96 Q140 92 134 80 Z', fill: '#9fd0f0', stroke: '#4a8ab0', 'stroke-width': 1.5 });
+      case 'bandage': return el('g', null, el('rect', { x: 62, y: 116, width: 22, height: 9, rx: 3, fill: '#f0d6b0', stroke: '#b98d63', 'stroke-width': 1.5, transform: 'rotate(-20 73 120)' }) + el('path', { d: 'M70 116 L76 124 M76 116 L70 124', stroke: '#b98d63', 'stroke-width': 1, transform: 'rotate(-20 73 120)' }));
+      case 'swirl': return [68, 132].map((cx) => el('path', { d: 'M' + cx + ' 126 m-6 0 a6 6 0 1 1 6 6 a4 4 0 1 1 -4 -4 a2 2 0 1 1 2 2', fill: 'none', stroke: '#e08a8a', 'stroke-width': 1.8 })).join('');
+      case 'anger': return el('path', { d: 'M126 66 L132 72 M138 66 L132 72 M126 78 L132 72 M138 78 L132 72', stroke: '#c8372d', 'stroke-width': 3, 'stroke-linecap': 'round' });
+      case 'glasses': return el('g', { fill: 'none', stroke: line, 'stroke-width': style === 'gekiga' ? 3 : 2 }, el('circle', { cx: 82, cy: 104, r: 11 }) + el('circle', { cx: 118, cy: 104, r: 11 }) + el('path', { d: 'M93 104 L107 104 M71 102 L58 98 M129 102 L142 98' }));
+      case 'mustache': return el('path', { d: 'M84 132 Q92 126 100 131 Q108 126 116 132 Q108 134 100 132 Q92 134 84 132 Z', fill: style === 'futsuu' ? '#3a2a20' : st.line });
+      default: return '';
+    }
+  }
+  function background(style, V) {
+    if (style === 'gekiga') { // 集中線
+      const lines = []; for (let i = 0; i < 24; i++) { const a = i / 24 * Math.PI * 2; lines.push('M' + (100 + Math.cos(a) * 70).toFixed(1) + ' ' + (105 + Math.sin(a) * 80).toFixed(1) + ' L' + (100 + Math.cos(a) * 160).toFixed(1) + ' ' + (105 + Math.sin(a) * 170).toFixed(1)); }
+      return el('path', { d: lines.join(' '), stroke: '#8d8368', 'stroke-width': 2.5 });
+    }
+    if (style === 'shoujo') {
+      const rose = (cx, cy, r) => el('circle', { cx, cy, r, fill: '#f08aa6' }) + el('path', { d: 'M' + (cx - r * 0.5) + ' ' + cy + ' a' + (r * 0.5) + ' ' + (r * 0.5) + ' 0 1 1 ' + r * 0.5 + ' ' + r * 0.5, fill: 'none', stroke: '#c84a72', 'stroke-width': 1.5 });
+      return el('g', { fill: '#ffffff' }, ['M30 30 L34 42 L46 46 L34 50 L30 62 L26 50 L14 46 L26 42 Z', 'M170 20 L173 29 L182 32 L173 35 L170 44 L167 35 L158 32 L167 29 Z', 'M172 150 L175 159 L184 162 L175 165 L172 174 L169 165 L160 162 L169 159 Z', 'M24 190 L26 196 L32 198 L26 200 L24 206 L22 200 L16 198 L22 196 Z'].map((d) => el('path', { d })).join('')) +
+        rose(24, 118, 10) + rose(178, 96, 9) + rose(180, 210, 8) + rose(18, 160, 7);
+    }
+    if (style === 'anime') return el('circle', { cx: 168, cy: 34, r: 14, fill: '#fff6c8' }) + el('path', { d: 'M18 40 q6 -10 16 -4 q8 -8 16 2 q8 0 6 8 h-38 q-6 -2 0 -6 z', fill: '#ffffff' });
+    if (style === 'tenuki') return el('path', { d: 'M10 20 q30 10 60 -4 M140 228 q20 -8 50 4', stroke: '#c9bfa6', 'stroke-width': 2, fill: 'none' });
     return '';
   }
 
-  /** 1枚の肖像画の中身（<svg> の内側）。type: 型のキー、style: 画風のキー */
-  function inner(type, style) {
+  /** 1枚の肖像画の中身（<svg> の内側）。type: 型、style: 画風、v: 個性の種（省略すると基本の顔） */
+  function inner(type, style, v) {
     const t = T[type], st = S[style];
     if (!t || !st) throw new Error('肖像画の型か画風がありません: ' + type + ' / ' + style);
+    const V = variant(v);
     const out = [];
     out.push(el('rect', { width: 200, height: 240, fill: st.bg }));
-    out.push(background(style));
-    for (const sh of t.back) out.push(shape(sh, st, style));
-    for (const sh of t.cloth) out.push(shape(sh, st, style));
+    out.push(background(style, V));
+    for (const sh of t.back) out.push(shape(sh, st, style, V, 'back'));
+    for (const sh of t.cloth) out.push(shape(sh, st, style, V, 'cloth'));
     // 首（x=86〜114、y=150 から下）
     out.push(el('rect', { x: 86, y: 150, width: 28, height: 30, fill: st.skin, 'data-part': 'neck', stroke: style === 'tenuki' ? '#333333' : null, 'stroke-width': style === 'tenuki' ? 3 : null, 'fill-opacity': style === 'tenuki' ? 0.6 : null }));
     if (t.ears) for (const cx of [54, 146]) out.push(el('circle', { cx, cy: 108, r: 8, fill: st.skin, stroke: st.stroke, 'stroke-width': st.stroke ? st.sw - 1 : null }));
     // 顔の輪かく（中心・半径は固定）
     if (style === 'tenuki') out.push(el('ellipse', { cx: FACE.cx, cy: FACE.cy, rx: FACE.rx - 3, ry: FACE.ry - 3, fill: st.skin, opacity: 0.8 })); // 塗り残し風（位置は顔と同じ）
     out.push(el('ellipse', { cx: FACE.cx, cy: FACE.cy, rx: FACE.rx, ry: FACE.ry, fill: style === 'tenuki' ? 'none' : st.skin, stroke: st.stroke, 'stroke-width': st.stroke ? st.sw : null, 'data-part': 'face' }));
-    if (style === 'gekiga') out.push(el('path', { d: 'M100 49 A46 56 0 0 1 100 161 Q112 140 108 105 Q112 70 100 49 Z', fill: '#a97f58', opacity: 0.6 }));
+    if (style === 'gekiga') out.push(el('path', { d: 'M100 49 A46 56 0 0 1 100 161 Q114 140 109 105 Q113 70 100 49 Z', fill: '#8f6640', opacity: 0.7 }) + el('path', { d: 'M70 150 Q100 166 130 150', stroke: '#0e0e0e', 'stroke-width': 3, fill: 'none' }));
     if (t.bald && style !== 'tenuki') out.push(el('path', { d: 'M66 70 Q100 46 134 70', stroke: mixC(st.skin, '#ffffff', 0.5), 'stroke-width': 4, fill: 'none', 'stroke-linecap': 'round' }));
-    for (const sh of t.front) out.push(shape(sh, st, style));
-    out.push(brows(t.brows, style, st));
-    out.push(eyes(style));
-    out.push(nose(style, st));
-    if (style === 'shoujo' || style === 'anime' || t.mouth === 'smile') out.push(el('ellipse', { cx: 68, cy: 126, rx: style === 'anime' ? 7 : 9, ry: style === 'anime' ? 5 : 5, fill: style === 'anime' ? '#f3a0a0' : '#f2a7bb', opacity: style === 'futsuu' ? 0.45 : 0.7 }) + el('ellipse', { cx: 132, cy: 126, rx: style === 'anime' ? 7 : 9, ry: 5, fill: style === 'anime' ? '#f3a0a0' : '#f2a7bb', opacity: style === 'futsuu' ? 0.45 : 0.7 }));
-    if (style === 'gekiga') out.push(el('path', { d: 'M112 116 L132 108 M114 124 L134 116 M62 122 L74 118', stroke: '#0e0e0e', 'stroke-width': 2 }));
-    out.push(mouth(t.mouth, style, st));
-    for (const sh of t.hat) out.push(shape(sh, st, style));
+    for (const sh of t.front) out.push(shape(sh, st, style, V, 'front'));
+    out.push(brows(t.brows, style, st, V));
+    out.push(eyes(style, V, st));
+    out.push(nose(style));
+    if (style === 'shoujo' || style === 'anime' || t.mouth === 'smile' || V.expr === 'happy') {
+      const rx = style === 'anime' ? 9 : 9, ry = style === 'anime' ? 7 : 5, fill = style === 'anime' ? '#f39a9a' : '#f2a7bb', op = style === 'futsuu' ? 0.45 : 0.7;
+      out.push(el('ellipse', { cx: 68, cy: 126, rx, ry, fill, opacity: op }) + el('ellipse', { cx: 132, cy: 126, rx, ry, fill, opacity: op }));
+    }
+    if (style === 'gekiga') out.push(el('path', { d: 'M112 116 L134 107 M114 124 L136 115 M116 132 L136 124 M60 122 L76 117 M62 130 L78 125', stroke: '#0e0e0e', 'stroke-width': 2.2 }));
+    out.push(mouth(t.mouth, style, st, V));
+    out.push(accessory(V, style, st));
+    for (const sh of t.hat) out.push(shape(sh, st, style, V, 'hat'));
     return out.join('');
   }
-  /** 1枚の SVG（確認用・殿堂の小さな絵） */
-  function svg(type, style, attrs) {
-    return el('svg', Object.assign({ xmlns: 'http://www.w3.org/2000/svg', viewBox: '0 0 200 240' }, attrs || {}), inner(type, style));
+  /** 1枚の SVG（確認用・人物年表の小さな絵）。v: 個性の種 */
+  function svg(type, style, attrs, v) {
+    return el('svg', Object.assign({ xmlns: 'http://www.w3.org/2000/svg', viewBox: '0 0 200 240' }, attrs || {}), inner(type, style, v));
   }
   /**
-   * 合成した肖像画。parts: [{type, style}] を上から（1〜3枚）。0枚なら ''。
+   * 合成した肖像画。parts: [{type, style, v?}] を上から（1〜3枚）。0枚なら ''。
    * 3枚＝三分割（y=80・160）、2枚＝二分割（y=120）、1枚＝そのまま。width は表示の幅（px）
    */
   function montage(parts, width) {
     if (!parts.length) return '';
     const w = width || 140;
     const bands = parts.length === 3 ? [[0, 80], [80, 80], [160, 80]] : parts.length === 2 ? [[0, 120], [120, 120]] : [[0, 240]];
-    return bands.map(([y, h], i) => svg(parts[i].type, parts[i].style, { viewBox: '0 ' + y + ' 200 ' + h, width: w, height: Math.round(w * h / 200), style: 'display:block', 'data-band': i })).join('');
+    return bands.map(([y, h], i) => svg(parts[i].type, parts[i].style, { viewBox: '0 ' + y + ' 200 ' + h, width: w, height: Math.round(w * h / 200), style: 'display:block', 'data-band': i }, parts[i].v)).join('');
   }
   /** 段ごとの画風を種から決める（全員の画面で同じ） */
   function stylesFor(rnd, n) { return Array.from({ length: n }, () => STYLES[Math.floor(rnd() * STYLES.length)]); }
 
-  const api = { STYLES, STYLE_NAME, TYPES, FACE, EYES, svg, inner, montage, stylesFor };
+  const api = { STYLES, STYLE_NAME, TYPES, FACE, EYES, svg, inner, montage, stylesFor, variant };
   if (isNode) module.exports = api;
   else root.OJP = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);
