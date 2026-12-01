@@ -124,6 +124,18 @@ test('画面: 3人で 入口→待合室→合体（タップ・引き直し・�
     btn(users[1], /^ねらいうち$/).fire('click');
     btn(users[1], /^あり$/).fire('click');
     await until(() => users.every((u) => { const b = btn(u, /^ねらいうち$/); return b && b.classList.contains('on') && has(u, /合体の前にテーマが見えます/); }), '設定の共有');
+    // 時間制限（§12 U1）: なし（ゆっくり）に切り替えると全員に共有され、モードを変えても残る。あり に戻して続ける
+    assert.ok(users.every((u) => btn(u, /^あり$/) && has(u, /合体60秒、テーマ120秒、投票30秒/)), '時間制限はふつう あり');
+    btn(users[0], /^なし（ゆっくり）$/).fire('click');
+    await until(() => users.every((u) => { const b = btn(u, /^なし（ゆっくり）$/); return b && b.classList.contains('on') && has(u, /全員がそろうまで待ちます/); }), '時間制限なしの共有');
+    btn(users[2], /^むちゃぶり$/).fire('click');
+    await until(() => server().settings && server().settings.mode === 'muchaburi', 'モードの変更');
+    assert.equal(server().settings.untimed, true, 'モードを変えても時間制限なしが消えない');
+    btn(users[2], /^ねらいうち$/).fire('click');
+    await until(() => users.every((u) => has(u, /合体の前にテーマが見えます/)), 'ねらいうちに戻す');
+    const ari = users[0].appEl.all().filter((e) => e.tagName === 'BUTTON' && e.textContent === 'あり' && e.parent && /なし（ゆっくり）/.test(e.parent.textContent))[0];
+    ari.fire('click');
+    await until(() => users.every((u) => has(u, /合体60秒、テーマ120秒、投票30秒/) && has(u, /合体の前にテーマが見えます/)) && server().settings.untimed !== true, '時間制限ありに戻す');
     btn(users[2], /はじめる（3人・ねらいうち）/).fire('click');
     const t1 = await until(() => view().table, '開始');
 

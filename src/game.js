@@ -26,7 +26,7 @@
     const curTid = "root.child('" + base + "/current').val() === newData.child('tid').val()";
     return {
       presence: { $pid: Object.assign({ '.write': true, '.validate': "newData.hasChildren(['name','lastSeen']) && " + str('name', 12) + " && newData.child('lastSeen').isNumber() && " + optStr('icon', 20) }, only(['name', 'lastSeen', 'icon'])) },
-      settings: Object.assign({ '.write': true, '.validate': "newData.hasChildren(['mode','reroll']) && " + enumOf('mode', E.MODES) + " && newData.child('reroll').isBoolean()" }, only(['mode', 'reroll'])),
+      settings: Object.assign({ '.write': true, '.validate': "newData.hasChildren(['mode','reroll']) && " + enumOf('mode', E.MODES) + " && newData.child('reroll').isBoolean()" }, only(['mode', 'reroll'], { untimed: { '.validate': 'newData.isBoolean()' } })),
       current: {
         '.write': '!data.exists() || !newData.exists()',
         '.validate': "newData.isString() && root.child('" + base + "/tables/' + newData.val() + '/meta').exists()",
@@ -50,7 +50,7 @@
           meta: Object.assign({
             '.write': '!data.exists()',
             '.validate': "newData.hasChildren(['players','names','host','mode','reroll','parents','rounds','ver','createdAt']) && newData.child('players/2').exists() && !newData.child('players/" + E.MAX_PLAYERS + "').exists() && newData.child('host').isString() && " + enumOf('mode', E.MODES) + " && newData.child('reroll').isBoolean() && newData.child('rounds/1').exists() && !newData.child('rounds/2').exists() && newData.child('parents/1').exists() && newData.child('ver').isNumber() && newData.child('createdAt').val() === now",
-          }, only(['players', 'names', 'icons', 'host', 'mode', 'reroll', 'parents', 'rounds', 'ver', 'createdAt'])),
+          }, only(['players', 'names', 'icons', 'host', 'mode', 'reroll', 'parents', 'rounds', 'ver', 'createdAt'], { untimed: { '.validate': 'newData.isBoolean()' } })), // untimed: 時間制限なし（§12 U1）
           join: { $pid: Object.assign({ '.write': once(), '.validate': "newData.hasChildren(['name','t']) && " + str('name', 24) + ' && ' + optStr('icon', 20) + ' && ' + tNow }, only(['name', 'icon', 't'])) },
           picks: {
             $r: {
@@ -91,6 +91,7 @@
     if (!raw || !raw.meta) return null;
     const m = raw.meta;
     const meta = { players: arr(m.players), names: m.names || {}, icons: m.icons || {}, host: m.host, mode: m.mode, reroll: m.reroll, parents: arr(m.parents), rounds: arr(m.rounds), ver: m.ver, createdAt: m.createdAt };
+    if (m.untimed === true) meta.untimed = true;
     return { id: tid, meta, log: F.seq(raw.log, 'a'), join: raw.join || {}, picks: byRound(raw.picks), rerolls: byRound(raw.rerolls), answers: byRound(raw.answers), votes: byRound(raw.votes), after: raw.after || null };
   }
   function derive(tree, D) {
@@ -100,7 +101,8 @@
     if (table.meta.ver !== E.ENGINE_VER) return { table, st: null, verMismatch: true };
     return { table, st: E.replay(table.meta, table, D), verMismatch: false };
   }
-  function cleanSettings(s) { s = s || {}; return { mode: E.MODES.includes(s.mode) ? s.mode : 'nerai', reroll: s.reroll !== false }; }
+  /** 設定を整える。untimed（時間制限なし §12 U1）は真のときだけ持つ（他の設定を書くときに消さない） */
+  function cleanSettings(s) { s = s || {}; const o = { mode: E.MODES.includes(s.mode) ? s.mode : 'nerai', reroll: s.reroll !== false }; if (s.untimed === true) o.untimed = true; return o; }
   const cut = (s, n) => Array.from(String(s == null ? '' : s)).slice(0, n).join('');
   /** 人物年表に残す1件 */
   function hallEntry(D, table, st, r, pid) {
@@ -141,7 +143,9 @@
       const names = {}, icons = {};
       for (const p of online) { names[p.pid] = p.name; if (p.icon) icons[p.pid] = p.icon; }
       const tid = F.newId();
-      await db.put('tables/' + tid + '/meta', { players, names, icons, host: pid, mode: s.mode, reroll: s.reroll, parents: [host, p2], rounds, ver: E.ENGINE_VER, createdAt: F.SERVER_TIME });
+      const meta = { players, names, icons, host: pid, mode: s.mode, reroll: s.reroll, parents: [host, p2], rounds, ver: E.ENGINE_VER, createdAt: F.SERVER_TIME };
+      if (s.untimed) meta.untimed = true; // 時間制限なし（§12 U1）。ありのときは書かない
+      await db.put('tables/' + tid + '/meta', meta);
       let ok = false;
       try { await db.put('current', tid); ok = true; } catch (e) { F.ignoreDenied(e); }
       if (!ok) {
@@ -194,6 +198,7 @@
   function duty(tree, table, st, now, D) {
     if (!table || !st || st.stopped) return null;
     if (table.after) return typeof table.after.t === 'number' && now >= table.after.t + AFTER_STALL ? { kind: 'cleanup' } : null;
+    // 時間制限なしの考える場面は deadline が null → to を書かない（§12 U1）
     if (st.deadline != null && now >= st.deadline + TO_GRACE) return { kind: 'to', i: table.log.length, f: st.mark, deadline: st.deadline };
     const hall = (tree && tree.hall) || {}, honke = (tree && tree.honke) || {};
     for (let r = 0; r < st.rounds.length; r++) {

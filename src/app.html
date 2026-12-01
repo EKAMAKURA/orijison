@@ -136,7 +136,7 @@ button:disabled { opacity: .45; cursor: default; }
   'use strict';
   // ======== 設定 ========
   const DB_URL = 'https://kama-fam-games-default-rtdb.asia-southeast1.firebasedatabase.app';
-  const VERSION = 'v1.0.0';
+  const VERSION = 'v1.1.0';
   const HOME_URL = '/';
   // =====================
   const F = window.FAMNET, E = window.OJE, G = window.GAME, C = window.OJC, P = window.OJP, Q = window.WAITQUIZ, D = window.ORI_DATA;
@@ -395,6 +395,8 @@ button:disabled { opacity: .45; cursor: default; }
       const list = h('ul', { class: 'people two' });
       const modeBtns = ['nerai', 'muchaburi'].map((m) => h('button', { onclick: () => act(() => G.Actions.patchSettings(S.db, S.tree && S.tree.settings, { mode: m }), 'set') }, MODE_NAME[m]));
       const rrBtns = [true, false].map((v) => h('button', { onclick: () => act(() => G.Actions.patchSettings(S.db, S.tree && S.tree.settings, { reroll: v }), 'set') }, v ? 'あり' : 'なし'));
+      const timeBtns = [false, true].map((v) => h('button', { onclick: () => act(() => G.Actions.patchSettings(S.db, S.tree && S.tree.settings, { untimed: v }), 'set') }, v ? 'なし（ゆっくり）' : 'あり'));
+      const timeNote = h('div', { class: 'note' });
       const modeNote = h('div', { class: 'note' });
       const startBtn = h('button', { class: 'btn', onclick: () => act(async () => {
         const on = online(); if (!on.some((p) => p.pid === S.me)) on.push({ pid: S.me, name: S.name, icon: S.icon });
@@ -414,7 +416,7 @@ button:disabled { opacity: .45; cursor: default; }
           h('div', { class: 'mincho', text: 'きまりごと' }),
           h('div', null, h('div', { class: 'field', text: 'モード' }), h('div', { class: 'seg' }, modeBtns), modeNote),
           h('div', null, h('div', { class: 'field', text: '引き直し（合体の間に1回、3枚まとめて）' }), h('div', { class: 'seg' }, rrBtns)),
-          h('div', { class: 'note', text: '2ラウンド。合体60秒、テーマ120秒。' })),
+          h('div', null, h('div', { class: 'field', text: '時間制限' }), h('div', { class: 'seg' }, timeBtns), timeNote)),
         h('div', { class: 'spacer' }), startBtn,
         h('div', { class: 'note center', text: '待合室にいる誰でも「はじめる」を押せます。押した人が1ラウンド目の親です。' }),
         h('button', { class: 'btn sub', onclick: () => goPage('hall') }, '人物年表を見る'), connLine());
@@ -425,6 +427,8 @@ button:disabled { opacity: .45; cursor: default; }
         list.replaceChildren(...on.map((p) => h('li', { class: p.pid === S.me ? 'me' : null }, iconEl(p.icon), p.name + (p.pid === S.me ? '（自分）' : ''))));
         modeBtns.forEach((b, i) => b.classList.toggle('on', ['nerai', 'muchaburi'][i] === s.mode));
         rrBtns.forEach((b, i) => b.classList.toggle('on', [true, false][i] === s.reroll));
+        timeBtns.forEach((b, i) => b.classList.toggle('on', [false, true][i] === !!s.untimed));
+        timeNote.textContent = s.untimed ? '2ラウンド。合体・テーマ・投票は全員がそろうまで待ちます（抜けた人がいたら「ゲームを中止」で戻れます）。' : '2ラウンド。合体60秒、テーマ120秒、投票30秒。';
         modeNote.textContent = s.mode === 'nerai' ? '合体の前にテーマが見えます。' : '合体のあとにテーマが出ます。';
         startBtn.textContent = n > E.MAX_PLAYERS ? '10人までです（いま' + n + '人）' : n < E.MIN_PLAYERS ? 'あと' + (E.MIN_PLAYERS - n) + '人を待っています' : 'はじめる（' + n + '人・' + MODE_NAME[s.mode] + '）';
         startBtn.disabled = n < E.MIN_PLAYERS || n > E.MAX_PLAYERS;
@@ -471,7 +475,9 @@ button:disabled { opacity: .45; cursor: default; }
   function timer(total) {
     const left = h('div', { class: 'r' }), fill = h('i'), bar = h('div', { class: 'timebar' }, fill);
     let last = null;
-    return { left, bar, upd: (deadline, beep) => { const ms = Math.max(0, deadline - serverNow()), sec = Math.ceil(ms / 1000); left.textContent = 'のこり ' + sec + '秒'; fill.style.width = Math.max(0, Math.min(100, ms / total * 100)) + '%'; if (beep && sec !== last && sec <= 5 && sec >= 1) SFX.tick(sec === 1); last = sec; return sec; } };
+    return { left, bar, upd: (deadline, beep) => {
+      if (deadline == null) { left.textContent = '時間制限なし'; fill.style.width = '100%'; last = null; return Infinity; } // 時間制限なし（§12 U1）
+      const ms = Math.max(0, deadline - serverNow()), sec = Math.ceil(ms / 1000); left.textContent = 'のこり ' + sec + '秒'; fill.style.width = Math.max(0, Math.min(100, ms / total * 100)) + '%'; if (beep && sec !== last && sec <= 5 && sec >= 1) SFX.tick(sec === 1); last = sec; return sec; } };
   }
   function peopleGrid(st, cls) {
     return h('ul', { class: 'people' }, st.P[st.round].map((p) => h('li', { class: (p === st.parents[st.round] ? 'oya ' : '') + (p === S.me ? 'me ' : '') + (cls ? cls(p) : '') }, realName(st, p) + (p === S.me ? '（自分）' : ''))));
@@ -587,7 +593,7 @@ button:disabled { opacity: .45; cursor: default; }
         S.tick = () => {
           const v = S.view; if (!v.st || v.st.phase !== 'answer') return;
           tm.upd(v.st.deadline);
-          const vs = E.versions(v.table.answers[r] && v.table.answers[r][S.me]).filter((x) => x.t >= v.st.start && x.t < v.st.deadline && E.cleanAnswer(x.a));
+          const vs = E.versions(v.table.answers[r] && v.table.answers[r][S.me]).filter((x) => x.t >= v.st.start && (v.st.deadline == null || x.t < v.st.deadline) && E.cleanAnswer(x.a));
           mineEl.textContent = vs.length ? E.cleanAnswer(vs[vs.length - 1].a) : '';
           grid.replaceChildren(peopleGrid(v.st, (p) => (v.st.answered[p] ? 'done' : 'wait')));
         };
@@ -600,7 +606,7 @@ button:disabled { opacity: .45; cursor: default; }
       const tm = timer(E.LIMIT.answer);
       const input = h('input', { class: 'in', type: 'text', enterkeyhint: 'send', maxlength: 30, value: S.draft[key] || '' });
       const cnt = h('span'), think = h('div', { style: 'font-weight:700' });
-      const expired = () => S.view.st && S.view.st.phase === 'answer' && serverNow() >= S.view.st.deadline;
+      const expired = () => S.view.st && S.view.st.phase === 'answer' && S.view.st.deadline != null && serverNow() >= S.view.st.deadline;
       const sendBtn = h('button', { class: 'btn', onclick: () => act(async () => {
         const a = E.cleanAnswer(input.value); if (!a) return;
         const n = myCount(S.view.table.answers, r); if (n > 999) return;

@@ -190,3 +190,41 @@ test('もう一度・待合室への同時押しで1つ。止まった after は
   assert.equal(await G.Actions.cleanup(cs[1].db, tid), true);
   assert.equal(server().current, undefined);
 });
+
+test('時間制限なし（§12 U1）: settings.untimed → meta.untimed。ほかの設定を書いても消えない。真偽値以外は拒否。締め切りなしで中止できる', async () => {
+  const cs = [client('a', 'はは'), client('b', 'ちち'), client('c', 'こ')];
+  const db = cs[0].db, Dn = F.DeniedError;
+  await assert.rejects(db.put('settings', { mode: 'nerai', reroll: true, untimed: 'yes' }), Dn, 'settings.untimed は真偽値');
+  await assert.rejects(db.put('settings', { mode: 'nerai', reroll: true, untimed: 1 }), Dn, 'settings.untimed は真偽値');
+  await db.put('settings', { mode: 'nerai', reroll: true, untimed: false });
+  await G.Actions.patchSettings(db, server().settings, { untimed: true });
+  assert.equal(server().settings.untimed, true);
+  await G.Actions.patchSettings(db, server().settings, { mode: 'muchaburi' });
+  assert.deepEqual(server().settings, { mode: 'muchaburi', reroll: true, untimed: true }, 'モードを変えても時間制限なしが消えない');
+  const online = await join(cs);
+  await waitFor(() => db.tree && db.tree.settings && db.tree.settings.untimed === true, 'settings');
+  const tid = await G.Actions.start(db, db.tree, online, 'a', D, seeded(40), NOW);
+  assert.equal(server().tables[tid].meta.untimed, true);
+  await waitFor(() => view(cs[1]).st, 'meta');
+  const { table, st } = view(cs[1]);
+  assert.equal(table.meta.untimed, true); assert.equal(st.untimed, true); assert.equal(st.deadline, null);
+  assert.equal(G.duty(cs[1].db.tree, table, st, NOW + 24 * 3600 * 1000, D), null, '当番は to を書かない');
+  // meta の untimed は真偽値だけ（新しい卓で確かめる。meta は一度だけ書ける）
+  const base0 = { players: ['a', 'b', 'c'], names: { a: 'は', b: 'ち', c: 'こ' }, host: 'a', mode: 'nerai', reroll: true, parents: [0, 1], rounds: [{ theme: 1, seed: 1 }, { theme: 2, seed: 2 }], ver: E.ENGINE_VER, createdAt: F.SERVER_TIME };
+  await assert.rejects(db.put('tables/zz1/meta', Object.assign({}, base0, { untimed: 'true' })), Dn, 'meta.untimed は真偽値');
+  await db.put('tables/zz2/meta', Object.assign({}, base0, { untimed: false }));
+  await db.remove('tables/zz2');
+  // 抜けた人がいて止まっても「中止」で待合室に戻れる
+  assert.equal(await G.Actions.abort(cs[2].db, tid), true);
+  assert.equal(server().current, undefined);
+});
+
+test('時間制限あり（ふつう）: meta に untimed を書かない', async () => {
+  const cs = [client('a', 'はは'), client('b', 'ちち'), client('c', 'こ')];
+  const online = await join(cs);
+  await waitFor(() => cs[0].db.tree && cs[0].db.tree.settings, 'settings');
+  const tid = await G.Actions.start(cs[0].db, cs[0].db.tree, online, 'a', D, seeded(41), NOW);
+  assert.equal('untimed' in server().tables[tid].meta, false);
+  await waitFor(() => view(cs[0]).st, 'meta');
+  assert.equal(view(cs[0]).st.deadline, NOW + E.LIMIT.merge);
+});

@@ -6,11 +6,15 @@
   const isNode = typeof module !== 'undefined' && module.exports;
   const C = isNode ? require('./cards.js') : root.OJC;
 
-  const ENGINE_VER = 1;
+  const ENGINE_VER = 2; // 2: 時間制限なし（meta.untimed。仕様 §12 U1）
   const MIN_PLAYERS = 3, MAX_PLAYERS = 10, ROUNDS = 2, THEMES = 30, MAX_ANSWER = 15;
   const LIMIT = { merge: 60000, answer: 120000, reveal: 10000, vote: 30000, result: 20000 };
   const KINDS = ['next', 'to'];
   const MODES = ['nerai', 'muchaburi'];
+  /** 時間制限なし（§12 U1）で締め切りを外す場面＝人が考える・操作する場面。reveal・result は表示だけなので時間で進める */
+  const UNTIMED_PHASES = ['merge', 'answer', 'vote'];
+  /** 場面の持ち時間（ミリ秒）。時間制限なしの考える場面は Infinity、持ち時間の無い場面（final）は undefined */
+  const limitOf = (untimed, phase) => (untimed && UNTIMED_PHASES.includes(phase) ? Infinity : LIMIT[phase]);
 
   /** 発表の順: Pr を pid 順に並べ、lcg(mix(seed,'order')) で Fisher–Yates（末尾から） */
   function revealOrder(pids, seed) {
@@ -60,7 +64,7 @@
     const st = {
       phase: 'merge', round: 0, step: 0, start: meta.createdAt, stopped: null,
       P: [Array.from(meta.players || [])], names: Object.assign({}, meta.names || {}), parents: [], total: {}, rounds: [],
-      merge: {}, answered: {}, voted: {}, cur: null,
+      merge: {}, answered: {}, voted: {}, cur: null, untimed: !!(meta && meta.untimed === true),
     };
     const bad = badMeta(meta);
     if (bad) { st.stopped = bad; return finish(st); }
@@ -71,13 +75,14 @@
     const inP = (pid) => P().includes(pid);
     const seed = () => meta.rounds[st.round].seed;
     const begin = (phase, t) => { st.phase = phase; st.start = t; };
+    const lim = (phase) => limitOf(st.untimed, phase);
 
     // ---- 合体（§9 H1〜H3） ----
     const startMerge = () => { cur = { hands: C.hands(D, seed(), P()) }; };
     const cardsOf = (idx) => idx.map((i) => D.cards[i]);
     /** その人の合体の情報: 手札の番号 hi、決定の版、引き直しの時刻、数える版 */
     const mergeOf = (pid) => {
-      const H = cur.hands[pid], dl = st.start + LIMIT.merge;
+      const H = cur.hands[pid], dl = st.start + lim('merge');
       const all = versions(pickRec[st.round] && pickRec[st.round][pid]).filter((v) => v.t >= st.start && v.t < dl && (v.h === 0 || v.h === 1));
       const ok = (v, hi) => v.h === hi && C.validPick(cardsOf(H[hi]), normPick(v));
       const done0 = all.find((v) => v.done === true && ok(v, 0));
@@ -107,7 +112,7 @@
     };
 
     // ---- テーマの答え ----
-    const answerVersions = (pid) => versions(ansRec[st.round] && ansRec[st.round][pid]).filter((v) => v.t >= st.start && v.t < st.start + LIMIT.answer && cleanAnswer(v.a) != null);
+    const answerVersions = (pid) => versions(ansRec[st.round] && ansRec[st.round][pid]).filter((v) => v.t >= st.start && v.t < st.start + lim('answer') && cleanAnswer(v.a) != null);
     const answerClose = () => {
       let mx = -Infinity;
       for (const p of P()) { const vs = answerVersions(p); if (!vs.length) return null; mx = Math.max(mx, vs[0].t); }
@@ -124,7 +129,7 @@
     // ---- 投票（§9 H5） ----
     const voteOf = (pid) => {
       const v = voteRec[st.round] && voteRec[st.round][pid];
-      if (!v || typeof v.t !== 'number' || v.t < st.start || v.t >= st.start + LIMIT.vote) return null;
+      if (!v || typeof v.t !== 'number' || v.t < st.start || v.t >= st.start + lim('vote')) return null;
       if (v.first === pid || !inP(v.first)) return null;
       const out = { first: v.first, t: v.t };
       if (P().length >= 4 && v.second != null && v.second !== v.first && v.second !== pid && inP(v.second)) out.second = v.second;
@@ -177,8 +182,8 @@
       if (st.phase === 'final') break;
       const m = markOf(st);
       if (a.k === 'to') {
-        const lim = LIMIT[st.phase];
-        if (!lim || a.f !== m || a.t < st.start + lim) continue;
+        const L = lim(st.phase); // 時間制限なしの考える場面は Infinity → to は効かない
+        if (!L || a.f !== m || a.t < st.start + L) continue;
         if (st.phase === 'merge') finishMerge(a.t, false);
         else if (st.phase === 'answer') finishAnswer(a.t, false);
         else if (st.phase === 'reveal') { if (st.step + 1 < cur.order.length) { st.step += 1; begin('reveal', a.t); } else begin('vote', a.t); }
@@ -206,7 +211,8 @@
   }
   function finish(st) {
     st.mark = markOf(st);
-    st.deadline = !st.stopped && LIMIT[st.phase] ? st.start + LIMIT[st.phase] : null;
+    const L = limitOf(st.untimed, st.phase);
+    st.deadline = !st.stopped && L && Number.isFinite(L) ? st.start + L : null; // 時間制限なしの考える場面は null
     return st;
   }
   function standings(st) {
@@ -229,7 +235,7 @@
     return { hand, pick, name: cut.name, parts: cut.parts, intro, years, portrait, honke: C.isHonke(hand, pick), answer: res.answers ? res.answers[pid] : null };
   }
 
-  const api = { ENGINE_VER, MIN_PLAYERS, MAX_PLAYERS, ROUNDS, THEMES, MAX_ANSWER, LIMIT, KINDS, MODES, revealOrder, badMeta, versions, cleanAnswer, replay, standings, figure };
+  const api = { ENGINE_VER, MIN_PLAYERS, MAX_PLAYERS, ROUNDS, THEMES, MAX_ANSWER, LIMIT, UNTIMED_PHASES, limitOf, KINDS, MODES, revealOrder, badMeta, versions, cleanAnswer, replay, standings, figure };
   if (isNode) module.exports = api;
   else root.OJE = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

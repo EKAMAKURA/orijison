@@ -241,3 +241,64 @@ test('10人全員が引き直しても札が重ならない（再生で確かめ
   const firsts = m.players.map((p) => st.merge[p].hands[0]).flat();
   assert.equal(new Set(all.concat(firsts)).size, 60, '最初の手札とも重ならない');
 });
+
+// ---- 時間制限なし（§12 U1） ----
+test('時間制限なし: 合体・テーマ・投票は締め切りが null で to が効かず、全員そろえば進む。発表・結果は時間で進む。当番は to を書かない', () => {
+  const G = require('../src/game.js');
+  const m = Object.assign(meta(3), { untimed: true }), r = rec();
+  const far = T0 + 10 * 60 * 60 * 1000; // 10時間後
+  const dutyOf = (st) => G.duty({}, { id: 'tid', log: r.log, after: null }, st, far, D);
+  // 合体: 締め切りなし。to は無視、締め切りより後の版・引き直しも数える
+  let st = play(m, r);
+  assert.equal(st.phase, 'merge'); assert.equal(st.deadline, null); assert.equal(st.untimed, true);
+  assert.equal(dutyOf(st), null, '締め切りが無ければ当番は to を書かない');
+  r.to('merge:0', far);
+  assert.equal(play(m, r).phase, 'merge', 'to は効かない');
+  r.reroll(0, 'p0', T0 + L.merge + 5);
+  assert.equal(play(m, r).merge.p0.hi, 1, '60秒を過ぎても引き直せる');
+  r.pick(0, 'p0', Object.assign(C.initialPick(handOf(m, 0, 'p0', 1)), { h: 1, done: true }), T0 + L.merge + 10);
+  for (const p of ['p1', 'p2']) r.pick(0, p, Object.assign(C.initialPick(handOf(m, 0, p)), { done: true }), T0 + L.merge + 20);
+  st = play(m, r);
+  assert.equal(st.phase, 'answer', '全員の決定で進む'); assert.equal(st.start, T0 + L.merge + 20); assert.equal(st.deadline, null);
+  // テーマ: 120秒を過ぎた答えも数える。to は無視
+  const a0 = st.start;
+  r.to('answer:0', a0 + L.answer + 1);
+  r.ans(0, 'p0', 'おそい答え', a0 + L.answer + 100); r.ans(0, 'p1', 'こたえ', a0 + 5);
+  st = play(m, r);
+  assert.equal(st.phase, 'answer'); assert.equal(st.answered.p0, true);
+  r.ans(0, 'p2', 'さいご', a0 + L.answer + 200);
+  st = play(m, r);
+  assert.equal(st.phase, 'reveal', '全員の答えで進む'); assert.equal(st.cur.answers.p0, 'おそい答え');
+  // 発表: 表示だけなので10秒の締め切りが残る
+  assert.equal(st.deadline, st.start + L.reveal);
+  assert.equal(dutyOf(st).kind, 'to', '発表は当番が to を書く');
+  for (let i = 0; i < 3; i++) { r.to('reveal:0:' + i, st.start + L.reveal); st = play(m, r); }
+  // 投票: 締め切りなし。30秒を過ぎた票も有効
+  assert.equal(st.phase, 'vote'); assert.equal(st.deadline, null);
+  const v0 = st.start;
+  r.to('vote:0', v0 + L.vote + 1);
+  r.vote(0, 'p0', 'p1', null, v0 + L.vote + 50); r.vote(0, 'p1', 'p2', null, v0 + L.vote + 60);
+  assert.equal(play(m, r).phase, 'vote');
+  r.vote(0, 'p2', 'p1', null, v0 + L.vote + 70);
+  st = play(m, r);
+  assert.equal(st.phase, 'result', '全員の票で進む'); assert.equal(st.rounds[0].hana.p1, 4);
+  // 結果: 表示だけなので20秒で進む
+  assert.equal(st.deadline, st.start + L.result);
+  r.to('result:0', st.start + L.result);
+  st = play(m, r);
+  assert.equal(st.phase, 'merge'); assert.equal(st.round, 1); assert.equal(st.deadline, null);
+});
+
+test('時間制限なし: ふつうの meta（untimed なし・untimed が true 以外）は今まで通りの締め切り', () => {
+  for (const extra of [{}, { untimed: false }, { untimed: 'true' }, { untimed: 1 }]) {
+    const m = Object.assign(meta(3), extra), r = rec();
+    let st = play(m, r);
+    assert.equal(st.untimed, false); assert.equal(st.deadline, T0 + L.merge, JSON.stringify(extra));
+    r.to('merge:0', T0 + L.merge);
+    st = play(m, r);
+    assert.equal(st.phase, 'answer'); assert.equal(st.deadline, st.start + L.answer);
+  }
+  assert.equal(E.limitOf(true, 'reveal'), L.reveal); assert.equal(E.limitOf(true, 'result'), L.result);
+  assert.equal(E.limitOf(true, 'vote'), Infinity); assert.equal(E.limitOf(false, 'vote'), L.vote);
+  assert.deepEqual(E.UNTIMED_PHASES, ['merge', 'answer', 'vote']);
+});
