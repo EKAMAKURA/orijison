@@ -3,112 +3,738 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#2b3a55">
 <title>織ジソンジー</title>
 <style>
-:root { --bg: #f6f3ee; --ink: #2b2622; --sub: #7a6f66; --acc: #b8442e; }
+:root {
+  --kami: #f3ecd9; --sumi: #2a2622; --usu: #5c5346; --aka: #c8372d; --pen: #ffe46b; --kon: #2b3a55; --shiro: #fffaf0; --waku: #b9ad92; --ji: #e6dcc0;
+  --mincho: "Hiragino Mincho ProN", "Hiragino Mincho Pro", "Yu Mincho", "YuMincho", "Noto Serif JP", serif;
+  --gothic: "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Yu Gothic", "YuGothic", "Noto Sans JP", system-ui, sans-serif;
+}
 * { box-sizing: border-box; }
-body { margin: 0; background: var(--bg); color: var(--ink); font-family: system-ui, -apple-system, "Hiragino Sans", "Noto Sans JP", sans-serif; }
-header.top { display: flex; align-items: center; gap: 10px; padding: 10px 14px; background: #fff; border-bottom: 1px solid #e5ded5; }
-header.top a.home { text-decoration: none; font-size: 22px; }
-header.top b { font-size: 17px; }
-main { max-width: 560px; margin: 0 auto; padding: 16px; }
-.card { background: #fff; border-radius: 14px; padding: 16px; margin-bottom: 14px; box-shadow: 0 1px 3px rgba(0,0,0,.06); }
-label { display: block; margin: 10px 0 4px; font-size: 14px; color: var(--sub); }
-input { width: 100%; font-size: 17px; padding: 10px; border: 1px solid #d8d0c6; border-radius: 10px; }
-button { font-size: 17px; padding: 12px 16px; border: 0; border-radius: 12px; background: var(--acc); color: #fff; margin-top: 12px; width: 100%; }
-ul.online { list-style: none; padding: 0; margin: 0; }
-ul.online li { display: flex; align-items: center; gap: 8px; padding: 6px 0; }
-ul.online li .ic { width: 32px; height: 32px; }
-.st { font-size: 13px; color: var(--sub); }
-footer { text-align: center; font-size: 12px; color: var(--sub); padding: 20px; }
+html, body { margin: 0; background: var(--kami); color: var(--sumi); font-family: var(--gothic); -webkit-text-size-adjust: 100%; }
+button, input { font-family: inherit; }
+button { cursor: pointer; }
+button:disabled { opacity: .45; cursor: default; }
+#app { max-width: 480px; margin: 0 auto; min-height: 100vh; display: flex; flex-direction: column; padding: 14px 18px 20px; gap: 12px; }
+.bar { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.bar .rt, .bar .lt { display: flex; gap: 6px; align-items: center; }
+.icon-btn { width: 40px; height: 40px; border-radius: 50%; border: 1.5px solid var(--waku); background: var(--shiro); font-size: 19px; text-decoration: none; display: flex; align-items: center; justify-content: center; color: var(--sumi); }
+.head { display: flex; justify-content: space-between; align-items: baseline; border-bottom: 3px double var(--sumi); padding-bottom: 8px; gap: 8px; }
+.head .t { font-family: var(--mincho); font-weight: 800; font-size: 15px; letter-spacing: .08em; }
+.head .r { font-size: 13px; font-weight: 700; color: var(--aka); white-space: nowrap; }
+.mincho { font-family: var(--mincho); font-weight: 800; }
+.note { font-size: 13px; color: var(--usu); }
+.center { text-align: center; }
+.row { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+.btn { height: 52px; border: 0; border-radius: 6px; background: var(--kon); color: #fff; font-weight: 700; font-size: 16px; width: 100%; }
+.btn.sub { background: var(--shiro); color: var(--sumi); border: 1.5px solid var(--sumi); }
+.btn.sm { height: 44px; font-size: 14px; }
+.link { background: none; border: 0; color: var(--usu); font-size: 14px; padding: 12px; text-decoration: underline; min-height: 44px; }
+.box { background: var(--shiro); border: 2px solid var(--sumi); padding: 10px 14px; display: flex; flex-direction: column; gap: 4px; }
+.box.soft { border: 1.5px solid var(--waku); }
+.nowname { font-family: var(--mincho); font-weight: 800; font-size: 28px; line-height: 1.3; min-height: 36px; word-break: break-all; }
+.chars { display: flex; gap: 6px; flex-wrap: wrap; }
+.chars button { width: 44px; height: 48px; border: 1.5px solid var(--sumi); border-radius: 4px; background: var(--shiro); font-family: var(--mincho); font-weight: 800; font-size: 22px; color: var(--sumi); padding: 0; }
+.chars button.on { background: var(--pen); }
+.slot { display: flex; flex-direction: column; gap: 6px; }
+.slot .lbl { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.slot .lbl b { font-size: 14px; }
+.pill { height: 44px; padding: 0 14px; border: 1.5px solid var(--sumi); border-radius: 999px; background: var(--shiro); font-size: 13px; font-weight: 700; color: var(--sumi); }
+.pill.on { background: var(--pen); }
+.people { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin: 0; padding: 0; list-style: none; }
+.people.two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.people li { background: var(--shiro); border: 1.5px solid var(--waku); padding: 7px 4px; text-align: center; font-weight: 700; font-size: 14px; display: flex; align-items: center; justify-content: center; gap: 4px; min-height: 40px; overflow: hidden; }
+.people li.me { border-color: var(--aka); }
+.people li.oya { background: var(--sumi); color: var(--shiro); }
+.people li.done { background: var(--kon); color: #fff; border-color: var(--kon); }
+.people li.wait { border-style: dashed; }
+.people .ic { width: 22px; height: 22px; }
+.seg { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+.seg button { height: 44px; border: 1.5px solid var(--sumi); border-radius: 6px; background: var(--shiro); color: var(--sumi); font-weight: 700; font-size: 15px; }
+.seg button.on { background: var(--kon); color: #fff; border-color: var(--kon); }
+.in { height: 52px; width: 100%; border: 2px solid var(--sumi); border-radius: 6px; background: var(--shiro); padding: 0 14px; font-size: 19px; color: var(--sumi); min-width: 0; }
+.field { font-size: 14px; font-weight: 700; display: block; margin-bottom: 4px; }
+.timebar { height: 6px; background: var(--ji); overflow: hidden; } .timebar i { display: block; height: 100%; background: var(--aka); }
+.portrait { border: 2px solid var(--sumi); background: var(--ji); padding: 4px; flex-shrink: 0; }
+.portrait svg { display: block; }
+.figname { font-family: var(--mincho); font-weight: 800; font-size: 30px; line-height: 1.2; word-break: break-all; }
+.years { font-family: var(--mincho); font-size: 16px; }
+.maru { font-size: 12px; color: var(--aka); font-weight: 700; transform: rotate(-3deg); align-self: flex-start; border: 1.5px solid var(--aka); border-radius: 999px; padding: 2px 10px; }
+.intro { font-family: var(--mincho); font-size: 17px; line-height: 1.9; }
+.hl { background: linear-gradient(transparent 60%, var(--pen) 60%); }
+.src { display: flex; flex-direction: column; gap: 6px; font-size: 13px; color: var(--usu); border-left: 2px solid var(--waku); padding-left: 10px; }
+.src b { color: var(--sumi); }
+.test { border: 2px solid var(--aka); border-radius: 6px; background: var(--shiro); padding: 12px 14px; display: flex; flex-direction: column; gap: 6px; }
+.test .tag { background: var(--aka); color: #fff; font-weight: 700; font-size: 12px; padding: 3px 10px; border-radius: 3px; }
+.test .ans { font-family: var(--mincho); font-weight: 800; font-size: 26px; line-height: 1.4; word-break: break-all; }
+.honke { background: linear-gradient(90deg, #d9a441, #f0c05a, #d9a441); color: var(--sumi); font-family: var(--mincho); font-weight: 800; font-size: 20px; text-align: center; padding: 8px; border: 2px solid var(--sumi); animation: honke 1s ease-out; }
+@keyframes honke { from { transform: scale(.6); opacity: 0; } to { transform: none; opacity: 1; } }
+.appear { animation: appear .5s ease-out backwards; }
+@keyframes appear { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+.opts { display: flex; flex-direction: column; gap: 8px; }
+.opt { min-height: 60px; display: flex; align-items: center; gap: 12px; text-align: left; border: 2px solid var(--waku); border-radius: 6px; background: var(--shiro); padding: 8px 12px; color: var(--sumi); width: 100%; }
+.opt .h { flex: none; width: 48px; height: 48px; border-radius: 50%; border: 2px dashed var(--waku); display: flex; align-items: center; justify-content: center; color: var(--aka); font-weight: 800; font-size: 13px; font-family: var(--mincho); }
+.opt.first, .opt.second { border-color: var(--aka); }
+.opt.first .h, .opt.second .h { border: 3px solid var(--aka); border-radius: 50% 45% 55% 48%; }
+.opt .tx { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.opt .tx b { font-family: var(--mincho); font-size: 18px; word-break: break-all; }
+.opt .tx span { font-size: 14px; color: var(--usu); word-break: break-all; }
+.res { display: flex; align-items: center; gap: 10px; background: var(--shiro); border: 1.5px solid var(--waku); padding: 8px 12px; }
+.res .rk { font-family: var(--mincho); font-weight: 800; font-size: 20px; width: 30px; color: var(--aka); }
+.res .l { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.res .l b { font-family: var(--mincho); font-size: 18px; word-break: break-all; }
+.res .l span { font-size: 13px; color: var(--usu); }
+.res .hm { color: var(--aka); font-weight: 800; white-space: nowrap; }
+.hall-item { background: var(--shiro); border: 1.5px solid var(--waku); padding: 10px 12px; display: flex; gap: 12px; }
+.hall-item .tx { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.hall-item .nm { font-family: var(--mincho); font-weight: 800; font-size: 20px; word-break: break-all; }
+.quiz { background: var(--shiro); border: 1.5px solid var(--waku); padding: 12px 14px; display: flex; flex-direction: column; gap: 10px; }
+.quiz .qh { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.quiz .q { font-family: var(--mincho); font-weight: 800; font-size: 22px; text-align: center; margin: 4px 0; }
+.quiz .qo { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.quiz .qo button { background: #fff; border: 1.5px solid var(--waku); border-radius: 6px; font-size: 19px; padding: 10px 4px; min-height: 56px; color: var(--sumi); font-family: var(--mincho); }
+.quiz .qo.kanji button { font-size: 30px; } .quiz .qo.unit button { font-size: 15px; font-family: var(--gothic); }
+.quiz .qo button.right { background: #e3f1e8; border-color: #2f6b4f; } .quiz .qo button.wrong { background: #fbe9e6; border-color: var(--aka); }
+.quiz .qt { display: flex; gap: 6px; } .quiz .qt button { flex: 1; height: 40px; border: 1.5px solid var(--sumi); border-radius: 6px; background: var(--shiro); font-weight: 700; color: var(--sumi); }
+.quiz .qt button.on { background: var(--sumi); color: var(--shiro); }
+.quiz .v { text-align: center; font-weight: 800; min-height: 1.4em; }
+.icons { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.icons button { background: var(--shiro); border: 1.5px solid var(--waku); border-radius: 6px; font-size: 11px; padding: 6px 2px; display: flex; flex-direction: column; align-items: center; gap: 2px; min-height: 44px; color: var(--sumi); }
+.icons button.on { border-color: var(--aka); border-width: 3px; }
+.icons .ic { width: 44px; height: 44px; }
+.ic { display: inline-block; flex-shrink: 0; } .ic svg { width: 100%; height: 100%; display: block; }
+.err { color: var(--aka); font-size: 14px; font-weight: 700; min-height: 1em; }
+.spacer { flex-grow: 1; }
+#toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); background: var(--sumi); color: var(--shiro); padding: 10px 16px; border-radius: 20px; font-size: 14px; opacity: 0; transition: opacity .3s; pointer-events: none; z-index: 60; max-width: 90vw; }
+#toast.show { opacity: 1; } #toast.bad { background: var(--aka); }
+#conn { font-size: 11px; color: var(--usu); text-align: center; padding: 6px; }
+@media (prefers-reduced-motion: reduce) { .honke, .appear { animation: none; } }
 </style>
 </head>
 <body>
-<header class="top"><a class="home" href="/" title="ホームへ">🏠</a><b>📜 織ジソンジー</b><span class="st" id="st"></span></header>
-<main id="app"></main>
-<footer id="ver"></footer>
+<div id="app"></div>
+<div id="toast"></div>
 <script>/*__ICONS__*/</script>
 <script>/*__FAMNET__*/</script>
+<script>/*__KANJI__*/</script>
+<script>/*__QUIZ__*/</script>
+<script>/*__DATA__*/</script>
+<script>/*__CARDS__*/</script>
+<script>/*__PORTRAIT__*/</script>
+<script>/*__ENGINE__*/</script>
 <script>/*__GAME__*/</script>
 <script>
 (function () {
   'use strict';
-  // 雛形: 名前と合言葉（全ゲーム共通）→ ロビー（いま開いている家族の一覧）。ゲーム本体はここから作る。
+  // ======== 設定 ========
   const DB_URL = 'https://kama-fam-games-default-rtdb.asia-southeast1.firebasedatabase.app';
-  const VERSION = 'v0.1.0';
-  const F = window.FAMNET, G = window.GAME, ICONS = window.TU_ICONS || [];
-  const LS = { pid: 'tu.pid', name: 'tu.name', icon: 'tu.icon', pass: 'tu.pass' }; // 全ゲーム共通
-  const S = { db: null, tree: null, offset: 0 };
+  const VERSION = 'v1.0.0';
+  const HOME_URL = '/';
+  // =====================
+  const F = window.FAMNET, E = window.OJE, G = window.GAME, C = window.OJC, P = window.OJP, Q = window.WAITQUIZ, D = window.ORI_DATA;
+  const KANJI = window.TU_KANJI || null;
+  const PASS_MIN = 12;
+  const LS = { pid: 'tu.pid', name: 'tu.name', icon: 'tu.icon', pass: 'tu.pass', sound: 'ori.sound', quiz: 'tu.quiz' }; // 名前・アイコン・合言葉は全ゲーム共通
+  const ICONS = window.TU_ICONS || [];
+  const MODE_NAME = { nerai: 'ねらいうち', muchaburi: 'むちゃぶり' };
   const app = document.getElementById('app');
-  document.getElementById('ver').textContent = VERSION;
+  const params = new URLSearchParams(location.search);
 
+  // ---- 小道具 ----
   function h(tag, attrs) {
-    const e = document.createElement(tag);
-    for (const [k, v] of Object.entries(attrs || {})) {
-      if (k.startsWith('on')) e.addEventListener(k.slice(2), v);
-      else if (k === 'text') e.textContent = v;
-      else if (k === 'class') e.className = v;
-      else e.setAttribute(k, v);
+    const el = document.createElement(tag);
+    for (const k in (attrs || {})) {
+      const v = attrs[k];
+      if (v == null || v === false) continue;
+      if (k === 'class') el.className = v;
+      else if (k === 'text') el.textContent = v;
+      else if (k.startsWith('on')) el.addEventListener(k.slice(2), v);
+      else if (v === true) el.setAttribute(k, '');
+      else el.setAttribute(k, v);
     }
-    for (const c of Array.prototype.slice.call(arguments, 2)) if (c != null) e.append(c);
-    return e;
+    for (let i = 2; i < arguments.length; i++) {
+      const c = arguments[i];
+      if (c == null || c === false) continue;
+      (Array.isArray(c) ? c : [c]).forEach((x) => x != null && x !== false && el.append(x.nodeType ? x : document.createTextNode(String(x))));
+    }
+    return el;
   }
-  const status = (t) => { document.getElementById('st').textContent = t; };
+  const put = (el, ...xs) => { el.append(...xs.flat().filter((x) => x != null && x !== false)); return el; };
+  const iconById = (id) => ICONS.find((x) => x.id === id) || null;
+  function iconEl(id, size) { const ic = iconById(id); const el = h('span', { class: 'ic' }); el.style.width = el.style.height = (size || 22) + 'px'; if (ic) el.innerHTML = ic.svg; return el; }
+  /** 肖像画（自前で組み立てた SVG だけを入れる） */
+  function portraitEl(parts, width) { if (!parts.length) return null; const el = h('div', { class: 'portrait' }); el.innerHTML = P.montage(parts, width || 140); return el; }
+  let toastTimer;
+  function toast(msg, bad) { const t = document.getElementById('toast'); t.textContent = msg; t.className = 'show' + (bad ? ' bad' : ''); clearTimeout(toastTimer); toastTimer = setTimeout(() => { t.className = ''; }, bad ? 6000 : 2500); }
+  function fail(e) { console.error(e); toast('エラー: ' + (e && e.message ? e.message : e), true); }
+  const isLocal = (host) => host === 'localhost' || host === '127.0.0.1';
+  function resolveDbUrl() {
+    const o = params.get('db');
+    if (o) { let ok = false; try { ok = isLocal(location.hostname) && isLocal(new URL(o).hostname); } catch (e) { ok = false; } if (ok) return o; console.warn('?db= は localhost でのみ有効です。無視しました'); }
+    return DB_URL;
+  }
   function pid() {
     let p = localStorage.getItem(LS.pid);
     if (!p) { const a = new Uint32Array(3); crypto.getRandomValues(a); p = 'p' + Array.from(a, (x) => x.toString(36)).join(''); localStorage.setItem(LS.pid, p); }
     return p;
   }
-  const iconSvg = (id) => { const i = ICONS.find((x) => x.id === id); return i ? i.svg : ''; };
+  function rnd() { const a = new Uint32Array(1); crypto.getRandomValues(a); return a[0] / 4294967296; }
+  const seedParam = params.get('seed');
+  const lotRnd = seedParam && isLocal(location.hostname) ? C.lcg(Number(seedParam) >>> 0) : rnd; // 試験用: localhost の ?seed= だけ
 
-  function profile() {
-    const name = h('input', { maxlength: 12, value: localStorage.getItem(LS.name) || '' });
-    const pass = h('input', { type: 'password', value: localStorage.getItem(LS.pass) || '' });
-    app.replaceChildren(h('div', { class: 'card' },
-      h('label', { text: '名前' }), name,
-      h('label', { text: '家族の合言葉' }), pass,
-      h('button', { text: 'はじめる', onclick: () => {
-        if (!name.value.trim() || !pass.value.trim()) return;
-        localStorage.setItem(LS.name, name.value.trim()); localStorage.setItem(LS.pass, pass.value.trim());
-        connect();
-      } })));
+  // ---- 状態 ----
+  const S = {
+    me: pid(), name: localStorage.getItem(LS.name) || '', icon: localStorage.getItem(LS.icon) || '',
+    pass: localStorage.getItem(LS.pass) || '', sound: localStorage.getItem(LS.sound) !== 'off',
+    db: null, tree: null, offset: 0, conn: 'connecting', view: { table: null, st: null, verMismatch: false },
+    busy: {}, screenKey: '', update: null, tick: null, joinMsg: '', editing: false, page: null,
+    sel: {}, pickN: {}, draft: {}, editAnswer: {}, pick: {}, fired: {}, toTries: {},
+    quiz: { mode: localStorage.getItem(LS.quiz) || 'kanji', q: null, chosen: null, stats: {} },
+  };
+  if (!iconById(S.icon) && ICONS.length) { S.icon = ICONS[Math.floor(Math.random() * ICONS.length)].id; localStorage.setItem(LS.icon, S.icon); }
+  if (location.hash.length > 1) {
+    let p = ''; try { p = decodeURIComponent(location.hash.slice(1)).trim(); } catch (e) { S.joinMsg = '招待リンクが壊れています'; }
+    if (p && p.length >= PASS_MIN) { localStorage.setItem(LS.pass, p); S.pass = p; }
+    history.replaceState(null, '', location.pathname + location.search);
   }
+  const serverNow = () => Date.now() + S.offset;
 
-  async function connect() {
-    const fk = await F.familyKey(localStorage.getItem(LS.pass));
-    S.db = new F.DbClient(DB_URL, fk + '/' + G.ID);
-    S.db.listen((tree) => { S.tree = tree; render(); }, (st) => status(st === 'connected' ? '' : st === 'denied' ? '合言葉が違うか、ルールが未設定' : 'つなぎ直し中…'));
-    beat(); setInterval(beat, 15000); setInterval(render, 5000); // 抜けた人を一覧から外す
-    document.addEventListener('visibilitychange', () => { if (!document.hidden) { S.db.ensureOpen(30000); beat(); } });
-    render();
+  // ======== 音（WebAudio で合成） ========
+  let AC = null;
+  function audio() { if (!S.sound) return null; try { const Ctx = window.AudioContext || window.webkitAudioContext; if (!Ctx) return null; if (!AC) AC = new Ctx(); if (AC.state === 'suspended') AC.resume(); return AC; } catch (e) { console.warn('音を出せません', e); return null; } }
+  document.addEventListener('pointerdown', () => { if (S.sound) audio(); }, { passive: true });
+  function tone(freq, dur, when, type, vol) {
+    const ac = audio(); if (!ac) return;
+    const t = ac.currentTime + (when || 0), o = ac.createOscillator(), g = ac.createGain();
+    o.type = type || 'sine'; o.frequency.value = freq;
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol || 0.25, t + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g); g.connect(ac.destination); o.start(t); o.stop(t + dur + 0.05);
   }
+  const SFX = {
+    page() { const ac = audio(); if (!ac) return; const len = Math.floor(ac.sampleRate * 0.18), buf = ac.createBuffer(1, len, ac.sampleRate), d = buf.getChannelData(0); for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 2) * 0.5; const s = ac.createBufferSource(); s.buffer = buf; s.connect(ac.destination); s.start(); },
+    merge() { tone(523, 0.12, 0, 'triangle', 0.2); tone(784, 0.2, 0.1, 'triangle', 0.22); },
+    hanamaru() { tone(880, 0.1, 0, 'sine', 0.2); tone(1175, 0.15, 0.08, 'sine', 0.2); },
+    honke() { [[392, 0], [523, 0.15], [659, 0.3], [784, 0.45], [1047, 0.65]].forEach(([f, w]) => tone(f, 0.35, w, 'triangle', 0.3)); },
+    tick: (last) => tone(last ? 1320 : 880, 0.1, 0, 'square', 0.12),
+  };
+  function once(key, fn) { if (S.fired[key]) return; S.fired[key] = true; try { fn(); } catch (e) { console.warn(e); } }
 
-  async function beat() {
-    const v = { name: localStorage.getItem(LS.name), lastSeen: F.SERVER_TIME };
-    const icon = localStorage.getItem(LS.icon); if (icon) v.icon = icon;
-    try {
-      const t0 = Date.now();
-      const saved = await S.db.put('presence/' + pid(), v);
-      if (saved && typeof saved.lastSeen === 'number') S.offset = saved.lastSeen - (t0 + Date.now()) / 2; // サーバー時刻とのずれ
-    } catch (e) {
-      if (e instanceof F.DeniedError) status('書き込みが拒否されました（Firebase のルールを貼り直してください）');
-      else console.warn('presence', e);
-    }
+  // ======== 画面の切り替え ========
+  function show(key, build) {
+    if (key === S.screenKey) { if (S.update) S.update(); return; }
+    S.screenKey = key; S.tick = null;
+    app.replaceChildren();
+    window.scrollTo && window.scrollTo(0, 0);
+    S.update = build(app) || null;
+    if (S.update) S.update();
   }
+  const playing = () => { const v = S.view; return v.table && v.st && v.st.phase !== 'final' && v.st.P[v.st.round].includes(S.me); };
+  function topBar(left) {
+    const snd = h('button', { class: 'icon-btn', 'aria-label': '音のオン・オフ', onclick: () => { S.sound = !S.sound; localStorage.setItem(LS.sound, S.sound ? 'on' : 'off'); snd.textContent = S.sound ? '🔊' : '🔇'; if (S.sound) { audio(); tone(880, 0.1); } } }, S.sound ? '🔊' : '🔇');
+    return h('div', { class: 'bar' },
+      h('div', { class: 'lt' }, h('a', { class: 'icon-btn home', href: HOME_URL, 'aria-label': 'ホームに戻る', onclick: (e) => { if (playing() && !confirm('ゲームの途中です。ホームに戻りますか？（このページに戻れば続きから遊べます）')) e.preventDefault(); } }, '🏠'), left || null),
+      h('div', { class: 'rt' }, snd));
+  }
+  function connText() { const m = { connecting: 'つないでいます…', connected: 'つながっています', reconnecting: 'つなぎ直しています…', error: '通信エラー' }; return (m[S.conn] || '') + ' · ' + VERSION; }
+  const connLine = () => h('div', { id: 'conn', text: connText() });
+  async function act(fn, key) { key = key || 'main'; if (S.busy[key]) return; S.busy[key] = true; try { return await fn(); } catch (e) { fail(e); } finally { S.busy[key] = false; } }
+  const nameOf = (st, p) => (p === S.me ? 'あなた' : String(st.names[p] || '？'));
+  const realName = (st, p) => String(st.names[p] || '？');
+  const themeOf = (table, r) => D.themes[table.meta.rounds[r].theme];
+  const goPage = (p) => { S.page = p; S.screenKey = ''; render(); };
 
   function render() {
-    const online = F.onlinePlayers(S.tree, Date.now(), S.offset);
-    const list = h('ul', { class: 'online' });
-    for (const p of online) {
-      const ic = h('span', { class: 'ic' }); ic.innerHTML = iconSvg(p.icon);
-      list.append(h('li', null, ic, h('span', { text: p.name + (p.pid === pid() ? '（あなた）' : '') })));
-    }
-    app.replaceChildren(
-      h('div', { class: 'card' }, h('b', { text: 'いまいる家族 ' + online.length + '人' }), list),
-      h('div', { class: 'card' }, h('p', { class: 'st', text: 'ゲーム本体はこれから作ります。' })));
+    if (!S.name || !S.pass || S.editing) return renderProfile();
+    if (S.page === 'hall') return renderHall();
+    if (!S.db) { connect().catch(fail); return show('loading', (root) => { put(root, topBar(), h('p', { class: 'note center', text: 'つないでいます…' })); return null; }); }
+    if (!S.db.ready) return show('loading2', (root) => { put(root, topBar(), h('p', { class: 'note center', text: 'つないでいます…' }), connLine()); return () => { const c = document.getElementById('conn'); if (c) c.textContent = connText(); }; });
+    const { table, st, verMismatch } = S.view;
+    if (!table) return renderLobby();
+    if (verMismatch) return renderVersion();
+    if (st.stopped) return renderStopped(table, st);
+    if (st.phase === 'final') return renderFinal(table, st);
+    if (!st.P[st.round].includes(S.me)) return renderWatch(table, st);
+    if (st.phase === 'merge') return renderMerge(table, st);
+    if (st.phase === 'answer') return renderAnswer(table, st);
+    if (st.phase === 'reveal') return renderReveal(table, st);
+    if (st.phase === 'vote') return renderVote(table, st);
+    return renderResult(table, st);
   }
 
-  if (localStorage.getItem(LS.name) && localStorage.getItem(LS.pass)) connect(); else profile();
+  // ======== 入口 ========
+  function renderProfile() {
+    show('profile', (root) => {
+      const first = !S.name || !S.pass;
+      const nameIn = h('input', { class: 'in', type: 'text', value: S.name, maxlength: 12, placeholder: '例：おばあちゃん', autocomplete: 'nickname' });
+      const passIn = S.pass ? null : h('input', { class: 'in', type: 'text', placeholder: 'ほかの家族ゲームと同じ合言葉', autocomplete: 'off', autocapitalize: 'off', spellcheck: 'false' });
+      const err = h('div', { class: 'err' });
+      let icon = S.icon;
+      const grid = h('div', { class: 'icons' });
+      const paint = () => grid.replaceChildren(...ICONS.map((ic) => h('button', { class: ic.id === icon ? 'on' : null, onclick: () => { icon = ic.id; paint(); } }, iconEl(ic.id, 44), ic.name)));
+      paint();
+      const go = (page) => {
+        const name = nameIn.value.trim().slice(0, 12);
+        if (!name) { err.textContent = 'なまえを入れてください'; return; }
+        if (passIn) { const p = passIn.value.trim(); if (p.length < PASS_MIN) { err.textContent = '合言葉は ' + PASS_MIN + ' 文字以上です。招待リンクから開くのが簡単です'; return; } S.pass = p; localStorage.setItem(LS.pass, p); }
+        S.name = name; localStorage.setItem(LS.name, name); S.icon = icon; localStorage.setItem(LS.icon, icon);
+        S.joinMsg = ''; S.editing = false; S.page = page || null; S.screenKey = ''; audio();
+        if (S.db) { heartbeat(); render(); } else connect().catch(fail);
+      };
+      put(root, topBar(),
+        first ? h('div', { class: 'center', style: 'padding:18px 0 6px' }, h('div', { class: 'note', style: 'letter-spacing:.2em', text: '歴史の教科書　別冊' }), h('div', { class: 'mincho', style: 'font-size:40px;line-height:1.2', text: '織ジソンジー' }), h('div', { class: 'note', text: '名前の札を3枚つないで、変な偉人を作ろう' })) : h('div', { class: 'head' }, h('div', { class: 't', text: 'プロフィール' })),
+        h('div', null, h('label', { class: 'field', text: 'なまえ（12文字まで）' }), nameIn),
+        h('div', null, h('label', { class: 'field', text: 'アイコン' }), grid),
+        passIn ? h('div', null, h('label', { class: 'field', text: '合言葉' }), passIn) : null,
+        h('div', { class: 'err', text: S.joinMsg }), err,
+        h('button', { class: 'btn', onclick: () => go(null) }, first ? '部屋に入る' : 'これでOK'),
+        h('button', { class: 'btn sub', onclick: () => go('hall') }, '人物年表を見る'),
+        !first ? h('button', { class: 'link', onclick: () => { S.editing = false; S.screenKey = ''; render(); } }, 'やめる') : null);
+      return null;
+    });
+  }
+
+  // ======== 接続 ========
+  async function connect() {
+    if (S.connecting) return;
+    S.connecting = true;
+    try {
+      const url = resolveDbUrl();
+      if (S.db) S.db.close();
+      const fk = await F.familyKey(S.pass);
+      S.toTries = {};
+      const db = new F.DbClient(url, fk + '/' + G.ID);
+      S.db = db; S.conn = 'connecting';
+      db.listen(onTree, (st) => { if (db !== S.db) return; S.conn = st; if (st === 'denied') denied('合言葉が違うか、Firebase のルールにこのゲームが入っていません'); render(); });
+      heartbeat(); render();
+    } finally { S.connecting = false; }
+  }
+  function denied(msg) { if (S.db) S.db.close(); S.db = null; S.tree = null; S.pass = ''; localStorage.removeItem(LS.pass); S.joinMsg = msg; S.screenKey = ''; S.page = null; }
+  function heartbeat() {
+    if (!S.db || !S.name) return;
+    const t0 = Date.now();
+    G.Actions.presence(S.db, S.me, S.name, S.icon).then((res) => {
+      if (res && typeof res.lastSeen === 'number') S.offset = res.lastSeen - (t0 + (Date.now() - t0) / 2);
+      if (S.hbFailing) { S.hbFailing = false; toast('つながりました'); }
+    }, (e) => {
+      if (e instanceof F.DeniedError) { if (S.db && S.db.ready) toast('Firebase のルールにこのゲームの部分がありません。ゲーム仕様書/firebase.rules.json を貼ってください', true); return; }
+      console.error(e);
+      if (!S.hbFailing) { S.hbFailing = true; toast('通信できません。電波を確認してください', true); }
+    });
+  }
+  setInterval(heartbeat, 15000);
+  setInterval(() => { if (S.db) S.db.ensureOpen(70000); }, 20000);
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState !== 'visible' || !S.db) return; S.db.ensureOpen(30000); heartbeat(); });
+  function onTree(tree) { S.tree = tree; try { S.view = G.derive(tree, D); } catch (e) { fail(e); } render(); runDuty(); }
+  const online = () => F.onlinePlayers(S.tree, Date.now(), S.offset);
+  const isOnline = (p) => p === S.me || online().some((x) => x.pid === p);
+  const settings = () => G.cleanSettings(S.tree && S.tree.settings);
+
+  // ======== 誰が書いてもよい記録（時間切れ・人物年表・本家・片付け） ========
+  let dutyBusy = false, dutyPauseUntil = 0;
+  async function runDuty() {
+    const { table, st } = S.view;
+    if (!S.db || !table || !st || dutyBusy || Date.now() < dutyPauseUntil) return;
+    const d = G.duty(S.tree, table, st, serverNow(), D);
+    if (!d) return;
+    dutyBusy = true;
+    try {
+      const k = table.id + ':' + (d.kind === 'to' ? d.f : d.kind + ':' + d.r + ':' + d.pid);
+      if ((S.toTries[k] || 0) >= 3) return;
+      if (S.toTries[k]) heartbeat();
+      let wrote;
+      if (d.kind === 'to') wrote = await G.Actions.act(S.db, table.id, d.i, { p: S.me, k: 'to', f: d.f });
+      else if (d.kind === 'hall') wrote = await G.Actions.hall(S.db, table.id, d.r, d.pid, G.hallEntry(D, table, st, d.r, d.pid));
+      else if (d.kind === 'honke') wrote = await G.Actions.honke(S.db, table.id, d.r, d.pid, st.names[d.pid] || '');
+      else wrote = await G.Actions.cleanup(S.db, table.id);
+      if (wrote) S.toTries[k] = (S.toTries[k] || 0) + 1; else dutyPauseUntil = Date.now() + 1000;
+    } catch (e) { console.warn('進行の記録の書き込みに失敗。4秒後にもう一度', e); dutyPauseUntil = Date.now() + 4000; } finally { dutyBusy = false; }
+  }
+  setInterval(() => { runDuty(); if (S.tick) S.tick(); }, 250);
+  async function writeNext(mark) {
+    for (let tries = 0; tries < 4; tries++) {
+      const { table, st } = S.view;
+      if (!table || !st || st.mark !== mark) return false;
+      if (await G.Actions.act(S.db, table.id, table.log.length, { p: S.me, k: 'next', f: mark })) return true;
+      await new Promise((r) => setTimeout(r, 200));
+    }
+    toast('書き込みが混み合っています。もう一度押してください', true);
+    return false;
+  }
+
+  // ======== 待合室 ========
+  function renderLobby() {
+    show('lobby', (root) => {
+      const count = h('div', { style: 'font-weight:700' });
+      const list = h('ul', { class: 'people two' });
+      const modeBtns = ['nerai', 'muchaburi'].map((m) => h('button', { onclick: () => act(() => G.Actions.patchSettings(S.db, S.tree && S.tree.settings, { mode: m }), 'set') }, MODE_NAME[m]));
+      const rrBtns = [true, false].map((v) => h('button', { onclick: () => act(() => G.Actions.patchSettings(S.db, S.tree && S.tree.settings, { reroll: v }), 'set') }, v ? 'あり' : 'なし'));
+      const modeNote = h('div', { class: 'note' });
+      const startBtn = h('button', { class: 'btn', onclick: () => act(async () => {
+        const on = online(); if (!on.some((p) => p.pid === S.me)) on.push({ pid: S.me, name: S.name, icon: S.icon });
+        const r = await G.Actions.start(S.db, S.tree, on, S.me, D, lotRnd, serverNow());
+        if (r === false) toast('ほかの人が先にはじめました');
+      }, 'start') }, 'はじめる');
+      const shareBtn = h('button', { class: 'pill', onclick: () => {
+        const url = location.origin + location.pathname + '#' + encodeURIComponent(S.pass);
+        if (navigator.share) navigator.share({ title: '織ジソンジー', text: '「織ジソンジー」で遊ぼう', url }).catch((e) => console.warn('共有をやめました', e));
+        else if (navigator.clipboard) navigator.clipboard.writeText(url).then(() => toast('リンクをコピーしました'), () => toast('コピーできませんでした', true));
+        else toast('この端末ではリンクを送れません', true);
+      } }, 'リンクを送る');
+      put(root, topBar(h('button', { class: 'icon-btn', 'aria-label': 'プロフィール', onclick: () => { S.editing = true; S.screenKey = ''; render(); } }, iconEl(S.icon, 28))),
+        h('div', { class: 'head' }, h('div', { class: 't', text: '待合室' }), shareBtn),
+        count, list,
+        h('div', { class: 'box soft', style: 'gap:10px' },
+          h('div', { class: 'mincho', text: 'きまりごと' }),
+          h('div', null, h('div', { class: 'field', text: 'モード' }), h('div', { class: 'seg' }, modeBtns), modeNote),
+          h('div', null, h('div', { class: 'field', text: '引き直し（合体の間に1回、3枚まとめて）' }), h('div', { class: 'seg' }, rrBtns)),
+          h('div', { class: 'note', text: '2ラウンド。合体60秒、テーマ120秒。' })),
+        h('div', { class: 'spacer' }), startBtn,
+        h('div', { class: 'note center', text: '待合室にいる誰でも「はじめる」を押せます。押した人が1ラウンド目の親です。' }),
+        h('button', { class: 'btn sub', onclick: () => goPage('hall') }, '人物年表を見る'), connLine());
+      return () => {
+        const on = online(); if (!on.some((p) => p.pid === S.me)) on.push({ pid: S.me, name: S.name, icon: S.icon });
+        const n = on.length, s = settings();
+        count.textContent = 'あつまった人 ' + n + '人（3〜10人で遊べます）';
+        list.replaceChildren(...on.map((p) => h('li', { class: p.pid === S.me ? 'me' : null }, iconEl(p.icon), p.name + (p.pid === S.me ? '（自分）' : ''))));
+        modeBtns.forEach((b, i) => b.classList.toggle('on', ['nerai', 'muchaburi'][i] === s.mode));
+        rrBtns.forEach((b, i) => b.classList.toggle('on', [true, false][i] === s.reroll));
+        modeNote.textContent = s.mode === 'nerai' ? '合体の前にテーマが見えます。' : '合体のあとにテーマが出ます。';
+        startBtn.textContent = n > E.MAX_PLAYERS ? '10人までです（いま' + n + '人）' : n < E.MIN_PLAYERS ? 'あと' + (E.MIN_PLAYERS - n) + '人を待っています' : 'はじめる（' + n + '人・' + MODE_NAME[s.mode] + '）';
+        startBtn.disabled = n < E.MIN_PLAYERS || n > E.MAX_PLAYERS;
+      };
+    });
+  }
+  setInterval(() => { if (S.screenKey === 'lobby' && S.update) S.update(); }, 5000);
+
+  // ======== 人物年表（殿堂） ========
+  const parsePortrait = (arr) => (Array.isArray(arr) ? arr : arr && typeof arr === 'object' ? Object.values(arr) : []).map((s) => { const [type, style] = String(s).split(':'); return { type, style }; }).filter((x) => P.TYPES.includes(x.type) && P.STYLES.includes(x.style));
+  const fmtDate = (t) => { const d = new Date(t); return isNaN(d) ? '' : d.getFullYear() + '/' + (d.getMonth() + 1) + '/' + d.getDate(); };
+  function hallItem(x) {
+    return h('div', { class: 'hall-item' }, portraitEl(parsePortrait(x.portrait), 90),
+      h('div', { class: 'tx' }, h('div', { class: 'nm', text: String(x.name || '') }), h('div', { class: 'years', text: String(x.years || '') }),
+        h('div', { class: 'intro', style: 'font-size:14px;line-height:1.6', text: String(x.intro || '') }),
+        h('div', { class: 'note', text: 'テーマ「' + String(x.theme || '') + '」：' + (x.answer ? String(x.answer) : '……') }),
+        h('div', { class: 'note', text: '作った人 ' + String(x.maker || '') + '・花丸 ' + (x.hanamaru || 0) + '・' + fmtDate(x.t) })));
+  }
+  function renderHall() {
+    if (!S.db) { connect().catch(fail); }
+    show('hall', (root) => {
+      const list = h('div', { style: 'display:flex;flex-direction:column;gap:10px' });
+      const honkeList = h('div', { class: 'note' });
+      put(root, topBar(), h('div', { class: 'head' }, h('div', { class: 't', text: '巻末　人物年表' }), h('div', { class: 'note', text: '各ラウンドの花丸1位' })), list,
+        h('div', { class: 'head' }, h('div', { class: 't', text: '本家・織ジソンジー降臨の記録' })), honkeList,
+        h('button', { class: 'btn sub', onclick: () => goPage(null) }, 'もどる'));
+      return () => {
+        const items = Object.values((S.tree && S.tree.hall) || {}).filter((x) => x && x.name).sort((a, b) => (b.t || 0) - (a.t || 0));
+        list.replaceChildren(...(items.length ? items.map(hallItem) : [h('div', { class: 'note', text: 'まだ載っている偉人はいません。' })]));
+        const hk = Object.values((S.tree && S.tree.honke) || {}).filter((x) => x && x.maker).sort((a, b) => (b.t || 0) - (a.t || 0));
+        honkeList.textContent = hk.length ? hk.map((x) => String(x.maker) + '（' + fmtDate(x.t) + '）').join('、') : 'まだありません。';
+      };
+    });
+  }
+
+  // ======== ゲーム画面の部品 ========
+  function abortButton(table, st) {
+    return h('button', { class: 'link', onclick: () => act(async () => {
+      if (!confirm('このゲームを中止して、' + st.P[st.round].length + '人の画面を待合室に戻します。いいですか？')) return;
+      const done = await G.Actions.abort(S.db, table.id); if (!done) toast('ほかの人がもう待合室に戻しています');
+    }) }, 'ゲームを中止して待合室に戻す');
+  }
+  const secLeft = (st) => Math.max(0, Math.ceil((st.deadline - serverNow()) / 1000));
+  function timer(total) {
+    const left = h('div', { class: 'r' }), fill = h('i'), bar = h('div', { class: 'timebar' }, fill);
+    let last = null;
+    return { left, bar, upd: (deadline, beep) => { const ms = Math.max(0, deadline - serverNow()), sec = Math.ceil(ms / 1000); left.textContent = 'のこり ' + sec + '秒'; fill.style.width = Math.max(0, Math.min(100, ms / total * 100)) + '%'; if (beep && sec !== last && sec <= 5 && sec >= 1) SFX.tick(sec === 1); last = sec; return sec; } };
+  }
+  function peopleGrid(st, cls) {
+    return h('ul', { class: 'people' }, st.P[st.round].map((p) => h('li', { class: (p === st.parents[st.round] ? 'oya ' : '') + (p === S.me ? 'me ' : '') + (cls ? cls(p) : '') }, realName(st, p) + (p === S.me ? '（自分）' : ''))));
+  }
+  // 待ち時間のクイズ（短歌と同じ）
+  const QUIZ_TITLE = { kanji: '漢字クイズ', math: '計算クイズ', unit: '単位クイズ' };
+  function quizCard() {
+    const modes = Q.QUIZ_MODES.filter((m) => m.id !== 'kanji' || KANJI);
+    if (!modes.length) return null;
+    const box = h('div', { class: 'quiz' }), W = S.quiz;
+    if (!modes.some((m) => m.id === W.mode)) W.mode = modes[0].id;
+    const make = (mode) => (mode === 'math' ? Q.makeMathQuiz() : mode === 'unit' ? Q.makeUnitQuiz() : Q.makeQuiz(KANJI));
+    const paint = () => {
+      if (!W.q) { W.q = make(W.mode); W.chosen = null; }
+      const q = W.q, stt = W.stats[W.mode] || (W.stats[W.mode] = { right: 0, total: 0 });
+      const verdict = h('div', { class: 'v' });
+      const opts = h('div', { class: 'qo' + (q.type === 'yomi2kanji' ? ' kanji' : q.type === 'unit' ? ' unit' : '') });
+      const btns = q.choices.map((c, k) => h('button', { onclick: () => { if (W.chosen != null) return; W.chosen = k; stt.total++; if (k === q.answer) stt.right++; paint(); } }, c));
+      opts.append(...btns);
+      if (W.chosen != null) { btns.forEach((b, k) => { if (k === q.answer) b.classList.add('right'); else if (k === W.chosen) b.classList.add('wrong'); }); const ok = W.chosen === q.answer; verdict.style.color = ok ? '#2f6b4f' : 'var(--aka)'; verdict.textContent = ok ? '⭕ 正解！' : '❌ ざんねん　正解は「' + q.choices[q.answer] + '」'; }
+      const tabs = h('div', { class: 'qt' }, modes.map((m) => h('button', { class: m.id === W.mode ? 'on' : null, onclick: () => { if (m.id === W.mode) return; W.mode = m.id; W.q = null; localStorage.setItem(LS.quiz, m.id); paint(); } }, m.name)));
+      const sub = q.type === 'unit' ? q.family : q.grade ? '小' + q.grade : '';
+      box.replaceChildren();
+      put(box, h('div', { class: 'qh' }, h('b', { text: '待ち時間の' + QUIZ_TITLE[W.mode] }), h('span', { class: 'note', text: (sub ? sub + '　' : '') + '正解 ' + stt.right + '/' + stt.total })), tabs, h('div', { class: 'q', text: q.prompt }), opts, verdict,
+        W.chosen != null ? h('button', { class: 'btn sub sm', onclick: () => { W.q = null; paint(); } }, '次の問題') : null);
+    };
+    try { paint(); } catch (e) { fail(e); return null; }
+    return box;
+  }
+
+  // ======== 合体 ========
+  function renderMerge(table, st) {
+    const r = st.round, m = st.merge[S.me];
+    const key = 'merge:' + table.id + ':' + r;
+    if (m.done) {
+      return show(key + ':done', (root) => {
+        const tm = timer(E.LIMIT.merge), grid = h('div');
+        const hand = m.hand.map((i) => D.cards[i]), cut = C.cut(hand, m.pick);
+        put(root, topBar(), h('div', { class: 'head' }, h('div', { class: 't', text: (r + 1) + 'ラウンド目　合体' }), tm.left), tm.bar,
+          h('div', { class: 'box' }, h('div', { class: 'note', text: 'あなたの偉人' }), h('div', { class: 'nowname', text: cut.name })),
+          h('div', { style: 'font-weight:700', text: 'みんなの合体を待っています' }), grid, quizCard(), abortButton(table, st));
+        S.tick = () => { const v = S.view; if (!v.st || v.st.phase !== 'merge') return; tm.upd(v.st.deadline); grid.replaceChildren(peopleGrid(v.st, (p) => (v.st.merge[p] && v.st.merge[p].done ? 'done' : 'wait'))); };
+        return S.tick;
+      });
+    }
+    return show(key + ':' + m.hi, (root) => {
+      const hand = m.hand.map((i) => D.cards[i]);
+      const sk = key + ':' + m.hi;
+      const sel = S.sel[sk] || (S.sel[sk] = Object.assign({ anchor: null }, m.pick || C.initialPick(hand)));
+      const H = C.charsOf(hand[0].n), M = C.charsOf(hand[1].n), T = C.charsOf(hand[2].n);
+      const tm = timer(E.LIMIT.merge);
+      const nameEl = h('div', { class: 'nowname' });
+      const headBtns = H.map((c, i) => h('button', { onclick: () => { sel.a = i; changed(); } }, c));
+      const midBtns = M.map((c, i) => h('button', { onclick: () => { Object.assign(sel, C.tapMid(sel, i)); changed(); } }, c));
+      const tailBtns = T.map((c, i) => h('button', { onclick: () => { sel.o = i; changed(); } }, c));
+      const skipBtn = h('button', { class: 'pill', onclick: () => { sel.m = null; sel.anchor = null; changed(); } }, '使わない');
+      const midNote = h('div', { class: 'note' });
+      const rrBtn = table.meta.reroll ? h('button', { class: 'btn sub', style: 'flex:1', onclick: () => act(async () => {
+        if (!confirm('3枚まとめて引き直します。元の札には戻せません。いいですか？')) return;
+        const ok = await G.Actions.reroll(S.db, table.id, r, S.me);
+        if (!ok) toast('引き直しはもう使いました');
+      }, 'reroll') }, m.rerolled ? '引き直しずみ' : '引き直す（あと1回）') : null;
+      if (rrBtn && m.rerolled) rrBtn.disabled = true;
+      const nextN = () => { const ex = Object.keys((S.view.table.picks[r] && S.view.table.picks[r][S.me]) || {}).length; S.pickN[key] = Math.max(S.pickN[key] || 0, ex); return S.pickN[key]++; };
+      let timerId = null, lastSent = JSON.stringify(m.pick || null);
+      const pickNow = () => ({ a: sel.a, m: sel.m ? sel.m.slice() : null, o: sel.o });
+      const send = async (done) => {
+        const p = pickNow(), sig = JSON.stringify(p);
+        if (!done && sig === lastSent) return;
+        const n = nextN();
+        if (n > 999 || (!done && n > 990)) return; // 上限に近づいたら決定だけ書く
+        lastSent = sig;
+        await G.Actions.pick(S.db, table.id, r, S.me, n, m.hi, p, done);
+      };
+      // 選び方は約1秒まとめて書く（時間切れのとき「その時点の選び方」で決まるため）
+      const changed = () => { paint(); clearTimeout(timerId); timerId = setTimeout(() => send(false).catch(fail), 1000); };
+      const decide = h('button', { class: 'btn', style: 'flex:1.3', onclick: () => act(async () => { clearTimeout(timerId); SFX.merge(); await send(true); }, 'decide') }, 'これで決定');
+      const paint = () => {
+        nameEl.textContent = C.cut(hand, sel).name;
+        headBtns.forEach((b, i) => b.classList.toggle('on', i <= sel.a));
+        midBtns.forEach((b, i) => b.classList.toggle('on', !!sel.m && i >= sel.m[0] && i <= sel.m[1]));
+        tailBtns.forEach((b, i) => b.classList.toggle('on', i >= sel.o));
+        skipBtn.classList.toggle('on', !sel.m);
+        midNote.textContent = sel.m ? hand[1].t : 'この札は使いません';
+      };
+      paint();
+      const theme = table.meta.mode === 'nerai' ? h('div', { class: 'note' }, 'ねらいうちモード　テーマ：', h('b', { style: 'color:var(--sumi)', text: themeOf(table, r) })) : h('div', { class: 'note', text: 'むちゃぶりモード　テーマは合体のあとで出ます' });
+      put(root, topBar(), h('div', { class: 'head' }, h('div', { class: 't', text: (r + 1) + 'ラウンド目　合体' }), tm.left), tm.bar, theme,
+        h('div', { class: 'box' }, h('div', { class: 'note', text: 'いまの名前' }), nameEl),
+        h('div', { class: 'slot' }, h('div', { class: 'lbl' }, h('b', { text: 'あたま' }), h('span', { class: 'note', text: 'どこまで使うかタップ（1文字目は必ず使う）' })), h('div', { class: 'chars' }, headBtns), h('div', { class: 'note', text: hand[0].t })),
+        h('div', { class: 'slot' }, h('div', { class: 'lbl' }, h('b', { text: 'まんなか' }), h('span', { class: 'note', text: '最初と最後の文字をタップ' })), h('div', { class: 'chars' }, midBtns), h('div', { class: 'row' }, midNote, skipBtn)),
+        h('div', { class: 'slot' }, h('div', { class: 'lbl' }, h('b', { text: 'おしり' }), h('span', { class: 'note', text: 'どこから使うかタップ（最後の文字は必ず使う）' })), h('div', { class: 'chars' }, tailBtns), h('div', { class: 'note', text: '正体：' + hand[2].s })),
+        h('div', { class: 'spacer' }), h('div', { style: 'display:flex;gap:10px' }, rrBtn, decide), abortButton(table, st));
+      S.tick = () => { const v = S.view; if (!v.st || v.st.phase !== 'merge') return; if (tm.upd(v.st.deadline, true) <= 0) decide.disabled = true; };
+      return S.tick;
+    });
+  }
+
+  // ======== テーマに答える ========
+  function myCount(map, r) { return Object.keys((map[r] && map[r][S.me]) || {}).length; }
+  function renderAnswer(table, st) {
+    const r = st.round, key = 'answer:' + table.id + ':' + r;
+    const res = st.cur, myName = C.cut(res.hand[S.me].map((i) => D.cards[i]), res.picks[S.me]).name;
+    if (st.answered[S.me] && !S.editAnswer[key]) {
+      return show(key + ':done', (root) => {
+        const tm = timer(E.LIMIT.answer), grid = h('div'), mineEl = h('div', { class: 'mincho', style: 'font-size:22px' });
+        put(root, topBar(), h('div', { class: 'head' }, h('div', { class: 't', text: (r + 1) + 'ラウンド目　テーマ' }), tm.left), tm.bar,
+          h('div', { class: 'box' }, h('div', { class: 'note', text: myName + 'の【' + themeOf(table, r) + '】は？' }), mineEl, h('button', { class: 'btn sub sm', onclick: () => { S.editAnswer[key] = true; S.screenKey = ''; render(); } }, '書き直す')),
+          h('div', { style: 'font-weight:700', text: 'みんなを待っています（そろうとすぐ発表）' }), grid, quizCard(), abortButton(table, st));
+        S.tick = () => {
+          const v = S.view; if (!v.st || v.st.phase !== 'answer') return;
+          tm.upd(v.st.deadline);
+          const vs = E.versions(v.table.answers[r] && v.table.answers[r][S.me]).filter((x) => x.t >= v.st.start && x.t < v.st.deadline && E.cleanAnswer(x.a));
+          mineEl.textContent = vs.length ? E.cleanAnswer(vs[vs.length - 1].a) : '';
+          grid.replaceChildren(peopleGrid(v.st, (p) => (v.st.answered[p] ? 'done' : 'wait')));
+        };
+        return S.tick;
+      });
+    }
+    const late = !st.answered[S.me] && myCount(table.answers, r) > 0;
+    return show(key + ':form:' + (late ? 'late' : ''), (root) => {
+      once(key + ':theme', () => SFX.page());
+      const tm = timer(E.LIMIT.answer);
+      const input = h('input', { class: 'in', type: 'text', enterkeyhint: 'send', maxlength: 30, value: S.draft[key] || '' });
+      const cnt = h('span'), think = h('div', { style: 'font-weight:700' });
+      const expired = () => S.view.st && S.view.st.phase === 'answer' && serverNow() >= S.view.st.deadline;
+      const sendBtn = h('button', { class: 'btn', onclick: () => act(async () => {
+        const a = E.cleanAnswer(input.value); if (!a) return;
+        const n = myCount(S.view.table.answers, r); if (n > 999) return;
+        const ok = await G.Actions.answer(S.db, table.id, r, S.me, n, a);
+        if (!ok) { toast('もう一度押してください'); return; }
+        S.editAnswer[key] = false; S.screenKey = ''; render();
+      }, 'answer') }, 'これで出す');
+      const paint = () => { S.draft[key] = input.value; const c = Array.from(input.value.trim()).length; cnt.textContent = c + ' / ' + E.MAX_ANSWER + '文字'; sendBtn.disabled = !E.cleanAnswer(input.value) || expired(); };
+      input.addEventListener('input', paint);
+      input.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.isComposing) { if (e.preventDefault) e.preventDefault(); if (!sendBtn.disabled) sendBtn.click(); } });
+      input.addEventListener('focus', () => setTimeout(() => { if (sendBtn.scrollIntoView) sendBtn.scrollIntoView({ block: 'end', behavior: 'smooth' }); }, 350));
+      paint();
+      put(root, topBar(), h('div', { class: 'head' }, h('div', { class: 't', text: (r + 1) + 'ラウンド目　テーマ' }), tm.left), tm.bar,
+        h('div', { class: 'box' }, h('div', { class: 'note', text: 'あなたの偉人' }), h('div', { class: 'nowname', text: myName })),
+        h('div', { class: 'mincho', style: 'font-size:22px;line-height:1.5', text: myName + 'の【' + themeOf(table, r) + '】は？' }),
+        input, h('div', { class: 'row note' }, h('span', { text: late ? '締め切りに間に合いませんでした' : '偉人になりきって答えよう。時間内なら書き直せます' }), cnt),
+        sendBtn, think, abortButton(table, st));
+      S.tick = () => { const v = S.view; if (!v.st || v.st.phase !== 'answer') return; tm.upd(v.st.deadline, true); if (expired()) sendBtn.disabled = true; think.textContent = '考え中 あと' + v.st.P[r].filter((p) => !v.st.answered[p]).length + '人'; };
+      return S.tick;
+    });
+  }
+
+  // ======== 発表（教科書の1ページ） ========
+  function renderReveal(table, st) {
+    const r = st.round, author = st.cur.order[st.step];
+    const key = 'reveal:' + table.id + ':' + r + ':' + st.step;
+    const f = E.figure(D, Object.assign({}, st.cur, { seed: table.meta.rounds[r].seed }), author);
+    return show(key, (root) => {
+      once(key, () => { SFX.page(); if (f.honke) setTimeout(() => SFX.honke(), 400); });
+      const nextBox = h('div'), left = h('div', { class: 'note center' });
+      const slots = ['あたま', 'まんなか', 'おしり'], keys = ['head', 'mid', 'tail'];
+      const src = h('div', { class: 'src appear', style: 'animation-delay:1.2s' }, f.hand.map((c, i) => {
+        const used = f.parts[keys[i]];
+        if (i === 1 && !used) return h('div', null, slots[i] + '：' + c.n + '（使わない）');
+        const chars = C.charsOf(c.n), s = i === 0 ? 0 : i === 2 ? f.pick.o : f.pick.m[0], e = i === 0 ? f.pick.a : i === 2 ? chars.length - 1 : f.pick.m[1];
+        return h('div', null, slots[i] + '：', chars.slice(0, s).join(''), h('b', { text: chars.slice(s, e + 1).join('') }), chars.slice(e + 1).join(''));
+      }));
+      const introEl = h('div', { class: 'intro appear', style: 'animation-delay:1.2s' }, f.intro.pieces.map((x, i) => [h('span', { class: 'hl', text: x }), i < f.intro.pieces.length - 1 ? '、' : '。']).flat());
+      put(root, topBar(),
+        h('div', { class: 'head' }, h('div', { class: 't', text: '第' + (r + 1) + '章　合体した偉人たち' }), h('div', { class: 'note', text: (st.step + 1) + '人目／' + st.cur.order.length + '人' })),
+        f.honke ? h('div', { class: 'honke', text: '本家・織ジソンジー降臨！' }) : null,
+        h('div', { style: 'display:flex;gap:14px;align-items:flex-start' }, portraitEl(f.portrait, 130) ? h('div', { style: 'display:flex;flex-direction:column;gap:4px;align-items:center' }, portraitEl(f.portrait, 130), h('div', { class: 'note', style: 'font-size:11px', text: '▲ 想像図' })) : null,
+          h('div', { style: 'display:flex;flex-direction:column;gap:8px;min-width:0' }, h('div', { class: 'figname appear', text: f.name }), h('div', { class: 'years appear', text: f.years.text }),
+            C.YEARS_NOTE[f.years.kind] ? h('div', { class: 'maru', text: C.YEARS_NOTE[f.years.kind] }) : null)),
+        introEl, src,
+        h('div', { class: 'test appear', style: 'animation-delay:2.6s' }, h('div', { style: 'display:flex;align-items:center;gap:8px' }, h('span', { class: 'tag', text: 'ここがテストに出る！' }), h('span', { class: 'note', text: 'テーマ：' + themeOf(table, r) })), h('div', { class: 'ans', text: f.answer || '……' })),
+        h('div', { class: 'spacer' }), nextBox, left, abortButton(table, st));
+      let shown = null;
+      S.tick = () => {
+        const v = S.view; if (!v.st || v.st.phase !== 'reveal' || v.st.step !== st.step) return;
+        const parent = v.st.parents[r], can = parent === S.me || !isOnline(parent);
+        if (can !== shown) { shown = can; nextBox.replaceChildren(can ? h('button', { class: 'btn', onclick: () => act(() => writeNext(st.mark), 'next') }, st.step + 1 < st.cur.order.length ? 'つぎの偉人へ' : '投票へ') : h('div', { class: 'center', style: 'font-weight:700', text: realName(v.st, parent) + 'がめくります' })); }
+        left.textContent = 'あと' + secLeft(v.st) + '秒で次へ　p.' + (36 + r * 12 + st.step);
+      };
+      return S.tick;
+    });
+  }
+
+  // ======== 投票 ========
+  function renderVote(table, st) {
+    const r = st.round, key = 'vote:' + table.id + ':' + r;
+    const opts = st.P[r].filter((p) => p !== S.me);
+    const voted = st.voted[S.me], late = !voted && !!(table.votes[r] && table.votes[r][S.me]);
+    const res = Object.assign({}, st.cur, { seed: table.meta.rounds[r].seed });
+    if (voted || late) {
+      return show(key + ':wait:' + (voted ? 'v' : 'late'), (root) => {
+        const tm = timer(E.LIMIT.vote), grid = h('div');
+        put(root, topBar(), h('div', { class: 'head' }, h('div', { class: 't', text: (r + 1) + 'ラウンド目　投票' }), tm.left), tm.bar,
+          h('div', { class: 'mincho', style: 'font-size:20px', text: voted ? '花丸をつけました' : '締め切りに間に合いませんでした' }), h('div', { style: 'font-weight:700', text: 'みんなの投票を待っています' }), grid, quizCard(), abortButton(table, st));
+        S.tick = () => { const v = S.view; if (!v.st || v.st.phase !== 'vote') return; tm.upd(v.st.deadline); grid.replaceChildren(peopleGrid(v.st, (p) => (v.st.voted[p] ? 'done' : 'wait'))); };
+        return S.tick;
+      });
+    }
+    const allow2 = st.P[r].length >= 4;
+    const pick = S.pick[key] || (S.pick[key] = { first: null, second: null });
+    return show(key, (root) => {
+      const tm = timer(E.LIMIT.vote);
+      const marks = opts.map(() => h('span', { class: 'h' }));
+      const btns = opts.map((a, i) => { const f = E.figure(D, res, a); return h('button', { class: 'opt', onclick: () => {
+        if (pick.first === a) { pick.first = pick.second; pick.second = null; } else if (pick.second === a) pick.second = null;
+        else if (pick.first == null) pick.first = a; else if (allow2 && pick.second == null) pick.second = a; else if (!allow2) pick.first = a;
+        SFX.hanamaru(); paint();
+      } }, marks[i], h('span', { class: 'tx' }, h('b', { text: f.name }), h('span', { text: f.answer || '……' }))); });
+      const go = h('button', { class: 'btn', onclick: () => act(async () => { if (pick.first == null) return; const ok = await G.Actions.vote(S.db, table.id, r, S.me, pick.first, pick.second); if (!ok) toast('もう投票ずみです'); }, 'vote') }, '花丸をつける');
+      const paint = () => { btns.forEach((b, i) => { const a = opts[i]; b.classList.toggle('first', pick.first === a); b.classList.toggle('second', pick.second === a); marks[i].textContent = pick.first === a ? '花丸2' : pick.second === a ? '花丸1' : ''; }); go.disabled = pick.first == null; };
+      paint();
+      put(root, topBar(), h('div', { class: 'head' }, h('div', { class: 't', text: (r + 1) + 'ラウンド目　投票' }), tm.left), tm.bar,
+        h('div', { class: 'note', text: 'テーマ：' + themeOf(table, r) }), h('div', { class: 'mincho', style: 'font-size:19px', text: allow2 ? '一番に花丸2つ、二番に花丸1つ' : '一番の偉人に花丸2つ' }),
+        h('div', { class: 'opts' }, btns), h('div', { class: 'note', text: '自分の偉人は出ません。' }), go, abortButton(table, st));
+      S.tick = () => { if (S.view.st && S.view.st.phase === 'vote') tm.upd(S.view.st.deadline, true); };
+      return S.tick;
+    });
+  }
+
+  // ======== 結果 ========
+  function renderResult(table, st) {
+    const r = st.round, res = Object.assign({}, st.rounds[r]), key = 'result:' + table.id + ':' + r;
+    return show(key, (root) => {
+      once(key, () => SFX.hanamaru());
+      const rows = res.P.slice().sort((a, b) => (res.hana[b] - res.hana[a]) || (a < b ? -1 : 1));
+      let place = 0;
+      const list = rows.map((p, i) => { if (i === 0 || res.hana[p] !== res.hana[rows[i - 1]]) place = i + 1; const f = E.figure(D, res, p); return h('div', { class: 'res' }, h('div', { class: 'rk', text: String(place) }), h('div', { class: 'l' }, h('b', { text: f.name }), h('span', { text: '作った人：' + nameOf(st, p) + '　「' + (f.answer || '……') + '」' })), h('div', { class: 'hm', text: '✿'.repeat(Math.min(res.hana[p], 6)) + ' ' + res.hana[p] })); });
+      const left = h('div', { class: 'r' });
+      put(root, topBar(), h('div', { class: 'head' }, h('div', { class: 't', text: (r + 1) + 'ラウンド目　結果' }), left), h('div', { style: 'display:flex;flex-direction:column;gap:6px' }, list),
+        res.top.length ? h('div', { class: 'note', text: '人物年表に載る偉人：' + res.top.map((p) => E.figure(D, res, p).name).join('・') }) : null, h('div', { class: 'spacer' }), abortButton(table, st));
+      S.tick = () => { const v = S.view; if (!v.st || v.st.phase !== 'result') return; left.textContent = (r === 0 ? 'つぎのラウンドまで ' : '最終結果まで ') + secLeft(v.st) + '秒'; };
+      return S.tick;
+    });
+  }
+
+  // ======== 最終結果 ========
+  function renderFinal(table, st) {
+    const key = 'final:' + table.id;
+    return show(key, (root) => {
+      once(key, () => SFX.honke());
+      const S2 = st.standings, top = S2.list.length ? S2.list[0].total : 0;
+      const chosen = h('div', { class: 'note center' });
+      const choose = (k) => act(async () => {
+        const on = online(); if (!on.some((p) => p.pid === S.me)) on.push({ pid: S.me, name: S.name, icon: S.icon });
+        if (k === 'again' && (on.length < E.MIN_PLAYERS || on.length > E.MAX_PLAYERS)) { toast(E.MIN_PLAYERS + '〜' + E.MAX_PLAYERS + '人で遊べます（いま' + on.length + '人）。待合室へ戻ってください', true); return; }
+        const r = await G.Actions.after(S.db, S.tree, table.id, k, S.me, on, D, lotRnd, serverNow());
+        if (r === false) toast('ほかの人が先に選びました');
+      }, 'after');
+      const againBtn = h('button', { class: 'btn', onclick: () => choose('again') }, 'もう一度');
+      const lobbyBtn = h('button', { class: 'btn sub', onclick: () => choose('lobby') }, '待合室へ');
+      put(root, topBar(), h('div', { class: 'head' }, h('div', { class: 't', text: '最終結果' })),
+        h('div', { class: 'center' }, h('div', { class: 'note', style: 'letter-spacing:.2em', text: '本日の優勝' }), h('div', { class: 'mincho', style: 'font-size:' + (S2.winners.length > 1 ? 26 : 38) + 'px', text: S2.winners.map((p) => nameOf(st, p)).join('・') }), h('div', { style: 'color:var(--aka);font-weight:800', text: '花丸 ' + top })),
+        h('div', { style: 'display:flex;flex-direction:column;gap:6px' }, S2.list.map((x) => h('div', { class: 'res' }, h('div', { class: 'rk', text: String(x.place) }), h('div', { class: 'l' }, h('b', { text: nameOf(st, x.pid) })), h('div', { class: 'hm', text: '花丸 ' + x.total })))),
+        h('div', { class: 'spacer' }), againBtn, lobbyBtn, chosen, h('button', { class: 'btn sub', onclick: () => goPage('hall') }, '人物年表を見る'), abortButton(table, st), connLine());
+      return () => {
+        const af = S.view.table && S.view.table.id === table.id ? S.view.table.after : null;
+        againBtn.disabled = lobbyBtn.disabled = !!af;
+        chosen.textContent = af ? realName(st, af.by) + 'さんが「' + (af.k === 'again' ? 'もう一度' : '待合室へ') + '」を選びました' : '';
+      };
+    });
+  }
+
+  // ======== 観戦（途中参加は次のラウンドから） ========
+  function renderWatch(table, st) {
+    const joined = !!(table.join && table.join[S.me]);
+    const mj = joined && table.join[S.me];
+    const before = mj ? Object.entries(table.join).filter(([p, x]) => p !== S.me && x && typeof x.t === 'number' && !st.P[0].includes(p) && (x.t < mj.t || (x.t === mj.t && p < S.me))).length : 0;
+    const full = joined && st.P[0].length + before >= E.MAX_PLAYERS;
+    const PH = { merge: '合体中', answer: 'テーマに答え中', reveal: '発表中', vote: '投票中', result: '結果発表' };
+    return show('watch:' + table.id + ':' + st.mark + ':' + joined, (root) => {
+      put(root, topBar(), h('div', { class: 'head' }, h('div', { class: 't', text: '観戦中' })),
+        h('div', { class: 'box soft' }, h('div', { text: 'いま ' + st.P[st.round].length + '人で遊んでいます（' + (st.round + 1) + 'ラウンド目・' + PH[st.phase] + '）。' }),
+          st.round === 0 ? (joined ? h('div', { style: 'font-weight:700;color:var(--kon)', text: full ? '10人そろっているので、次のゲームから参加です。' : '2ラウンド目から参加します。そのまま待っていてください。' })
+            : h('button', { class: 'btn', onclick: () => act(async () => { const ok = await G.Actions.join(S.db, table.id, S.me, S.name, S.icon); if (!ok) toast('参加できませんでした'); }, 'join') }, '2ラウンド目から参加する'))
+            : h('div', { class: 'note', text: '途中参加は次のゲームからです。' })),
+        abortButton(table, st), connLine());
+      return null;
+    });
+  }
+  function renderStopped(table, st) {
+    show('bad:' + table.id, (root) => { put(root, topBar(), h('div', { class: 'box' }, h('b', { text: 'このゲームの記録がおかしいので止めました' }), h('div', { class: 'note', text: '（' + st.stopped + '）中止して、はじめ直してください。' })), h('button', { class: 'link', onclick: () => act(async () => { await G.Actions.abort(S.db, table.id); }) }, 'ゲームを中止して待合室に戻す')); return null; });
+  }
+  function renderVersion() {
+    show('ver', (root) => { put(root, topBar(), h('div', { class: 'box' }, h('b', { text: '新しい版が出ています' }), h('div', { class: 'note', text: 'ページを読み込み直してください。' })), h('button', { class: 'btn', onclick: () => location.reload() }, '読み込み直す')); return null; });
+  }
+
+  if (!D || !D.cards) { app.textContent = '札データがありません'; return; }
+  render();
 })();
 </script>
 </body>
