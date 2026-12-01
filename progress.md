@@ -1,15 +1,20 @@
 # progress（再開したら最初に読む）
 
-## 完了
-- 雛形を作成（2026-12-01、`../ゲーム仕様書/tools/new_game.cjs`）。ロビー（名前・合言葉・いまいる家族）まで。
+## 完了（2026-12-01）
+- 雛形（台帳 id `orijison`、URL `/orijison/`）。札データを README 10章から `data/cards.json` に切り出し（原本と同じことを試験で確認）。
+- 仕様 v2（`docs/01_spec.md`）。B1 土台は共通構成・B2 端末の書体（これまでのユーザー決定にそろえた）。仕様レビュー REVISE → §9 で反映。
+- 実装: 札 `src/cards.js`、肖像画 `src/portrait.js`（型16×画風5を部品の組み立てで。位置の決まりを試験）、再生 `src/engine.js`、ルール・当番 `src/game.js`、画面 `src/app.html`（待ち時間のクイズも）。
+- 試験: 札（5）・肖像画（4）・再生（7）・統合（5）・画面の通し（3人・2ラウンド）。`verify.ps1` PASS（commit e002e57）。
+- 確認用: `node tools/gallery.cjs` → `tools/gallery.html`（80枚の一覧。公開しない・Git に入れない）。
 
 ## 実行中
-- なし。
+- 実装レビュー（impl-reviewer）。
 
 ## ブロック中（ユーザー待ち）
-- なし。
+- GitHub に `orijison` リポジトリ・Pages 設定・Firebase ルールの貼り直し（レビュー反映後）。
+- 肖像画の見た目の確認（`tools/gallery.html` をブラウザで開いてもらう）。
 
 ## 次にやること
-1. 仕様（`docs/01_spec.md`）を受付の原本から起こし、仕様レビュー。
-2. 実装 → `.\verify.ps1` → 実装レビュー。
-3. 公開（`docs/02_setup.md`）。
+1. 実装レビューの指摘を反映 → verify。
+2. 公開 → 本物の Firebase で確認（殿堂・本家は作るだけなので書かない）→ 台帳を公開済みにしてホームを deploy。
+3. 実機確認。仕様書を `03_公開済み/` へ。最後に「決めたこと」の一覧を報告（原本 START の依頼）。
