@@ -7,11 +7,13 @@
 - 試験: 札（5）・肖像画（4）・再生（7）・統合（5）・画面の通し（3人・2ラウンド）。`verify.ps1` PASS（commit e002e57）。
 - 確認用: `node tools/gallery.cjs` → `tools/gallery.html`（80枚の一覧。公開しない・Git に入れない）。
 
+- 実装レビュー REVISE → 反映（spec §10、commit cb210a9）。公開 https://ekamakura.github.io/orijison/ 。ルール貼り直し済み。
+- 本物の Firebase で確認（hall・honke は作るだけなので書かない）: 正しい書き込み 200、不正（設定の値・v1000・a=40・余計な子・二度目の引き直し・自分への票・二番が同じ・時刻偽装・after 後の回答）は 401。確認用データは削除、設定は元の無し。台帳を公開済みに、ホームにカード。
+
 ## 実行中
-- 実装レビュー（impl-reviewer）。
+- なし。
 
 ## ブロック中（ユーザー待ち）
-- GitHub に `orijison` リポジトリ・Pages 設定・Firebase ルールの貼り直し（レビュー反映後）。
 - 肖像画の見た目の確認（`tools/gallery.html` をブラウザで開いてもらう）。
 
 ## 次にやること
