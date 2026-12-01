@@ -60,17 +60,19 @@ test('切り取り: 3つの置き場所・「・」を外す・初期状態・�
   assert.deepEqual(C.portraitCards([card('プリン'), card('かっぱ'), card('ゴリラ')], p).length, 0);
 });
 
-test('配り方: 全員の間で重複なし・引き直しはまだ出ていない札・決定的・重み（w=3 はおよそ3倍）', () => {
+test('配り方: 全員の間で重複なし（引き直しの札も含む）・引き直しの札は席ごとに固定・決定的・10人全員が引き直しても重ならない', () => {
   const ps = Array.from({ length: 10 }, (_, i) => 'p' + i);
   for (let s = 1; s < 200; s++) {
-    const rr = [{ pid: 'p3', t: 5 }, { pid: 'p1', t: 5 }, { pid: 'p3', t: 9 }, { pid: 'zz', t: 1 }];
-    const h = C.hands(D, s, ps, rr);
+    const h = C.hands(D, s, ps);
     const all = Object.values(h).flat(2);
-    assert.equal(all.length, 30 + 6, '引き直しは1人1回（p3 の2回目と参加者以外は無視）');
-    assert.equal(new Set(all).size, all.length, '重複なし');
-    assert.deepEqual(h, C.hands(D, s, ps.slice().reverse(), rr.slice().reverse()), '入力の順によらない');
-    assert.equal(h.p1.length, 2); assert.equal(h.p3.length, 2);
+    assert.equal(all.length, 60);
+    assert.equal(new Set(all).size, 60, '重複なし（60枚）');
+    assert.deepEqual(h, C.hands(D, s, ps.slice().reverse()), '入力の順によらない');
+    const dk = C.deck(D, s);
+    assert.deepEqual(h.p3, [dk.slice(9, 12), dk.slice(30 + 9, 30 + 12)], '席3: 最初は山の9〜11、引き直しは39〜41');
   }
+  const h3 = C.hands(D, 7, ['b', 'a', 'c']);
+  assert.deepEqual(h3.a[1], C.deck(D, 7).slice(9, 12), '3人なら引き直しは山の 9 から');
   // 重み: 最初の30枚に入る割合
   const n3 = D.cards.map((c, i) => (c.w === 3 ? i : -1)).filter((i) => i >= 0), n1 = D.cards.map((c, i) => (!c.w ? i : -1)).filter((i) => i >= 0);
   let a3 = 0, a1 = 0;
@@ -87,13 +89,22 @@ test('生没年: 範囲・前の表記・めちゃ長生き／短命／？はお
     assert.ok(y.born >= -500 && y.born <= 2020 && y.born !== 0);
     kinds[y.kind] = (kinds[y.kind] || 0) + 1;
     if (y.kind !== 'normal') odd++;
-    if (y.kind === 'normal') assert.ok(y.died - y.born >= 30 && y.died - y.born <= 90);
-    if (y.kind === 'long') assert.ok(y.died - y.born > 300);
-    if (y.kind === 'short') assert.ok(y.died - y.born >= 1 && y.died - y.born <= 3);
+    const sp = y.died != null ? y.died - y.born - (y.born < 0 && y.died > 0 ? 1 : 0) : null;
+    if (y.kind === 'normal') assert.ok(sp >= 30 && sp <= 90, '年数 ' + sp);
+    if (y.kind === 'long') assert.ok(sp > 300 && sp <= 700);
+    if (y.kind === 'short') assert.ok(sp >= 1 && sp <= 3);
     if (y.kind === 'unknown') assert.ok(/〜？）$/.test(y.text));
     if (y.born < 0) assert.ok(y.text.startsWith('（前'));
   }
   assert.ok(Math.abs(odd / 5000 - 0.1) < 0.02, '変わった生没年の割合 ' + odd / 5000);
   assert.ok(kinds.long && kinds.short && kinds.unknown);
   assert.equal(C.years(1).text.includes('NaN'), false);
+  // 前から西暦へ: 0年を飛ばす
+  let crossed = 0;
+  for (let s = 1; s <= 20000 && crossed < 20; s++) {
+    const y = C.years(s);
+    if (y.died != null && y.born < 0 && y.died > 0) { crossed++; const span = y.died - y.born - 1; assert.ok(span >= 1, '0年を飛ばす'); assert.ok(!/〜0）/.test(y.text)); }
+  }
+  assert.ok(crossed > 0, '前から西暦へまたぐ例がある');
+  for (let s = 1; s <= 20000; s++) { const y = C.years(s); assert.notEqual(y.died, 0); if (y.kind === 'long') assert.ok(y.died - y.born <= 701); }
 });

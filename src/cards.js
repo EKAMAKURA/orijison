@@ -71,17 +71,14 @@
     return D.cards.map((c, i) => ({ i, k: Math.pow(Math.max(rnd(), 1e-12), 1 / (c.w || 1)) })).sort((a, b) => b.k - a.k || a.i - b.i).map((x) => x.i);
   }
   /**
-   * 手札。players: そのラウンドの参加者 pid、rerolls: 有効な引き直し [{pid, t}]
-   * pid の文字列順に 3枚ずつ。引き直しは (t, pid) の順に山の 3n 以降から3枚ずつ
-   * 戻り値 { pid: [[札の番号×3]（h=0）, [引き直し後]（h=1、あれば）] }
+   * 手札（仕様 §9 H2: 席ごとに固定）。players: そのラウンドの参加者 pid（pid の文字列順の i 番目が席 i）
+   * 戻り値 { pid: [[最初の手札の札の番号×3]（h=0）, [引き直しの手札]（h=1）] }。引き直しの手札は使うかどうかに関係なく決まっている
    */
-  function hands(D, seed, players, rerolls) {
-    const dk = deck(D, seed), ps = players.slice().sort();
+  function hands(D, seed, players) {
+    const dk = deck(D, seed), ps = players.slice().sort(), n = ps.length;
+    if (6 * n > dk.length) throw new Error('札が足りません');
     const out = {};
-    ps.forEach((p, i) => { out[p] = [dk.slice(3 * i, 3 * i + 3)]; });
-    let next = 3 * ps.length;
-    const rs = (rerolls || []).slice().sort((a, b) => a.t - b.t || (a.pid < b.pid ? -1 : a.pid > b.pid ? 1 : 0));
-    for (const r of rs) { if (!out[r.pid] || out[r.pid].length > 1) continue; out[r.pid].push(dk.slice(next, next + 3)); next += 3; }
+    ps.forEach((p, i) => { out[p] = [dk.slice(3 * i, 3 * i + 3), dk.slice(3 * n + 3 * i, 3 * n + 3 * i + 3)]; });
     return out;
   }
 
@@ -92,14 +89,16 @@
     const rnd = lcg(seed);
     const born = -500 + Math.floor(rnd() * 2521); // 前500〜2020（0年は無いので 0 は 1 にする）
     const b = born === 0 ? 1 : born;
+    /* 年数は紀元0年を飛ばして数える */
     let died = null, kind = 'normal';
+    let span = null;
     if (rnd() < 0.1) {
       const k = Math.floor(rnd() * 3);
-      if (k === 0) { kind = 'long'; died = b + 301 + Math.floor(rnd() * 400); }
-      else if (k === 1) { kind = 'short'; died = b + 1 + Math.floor(rnd() * 3); }
-      else { kind = 'unknown'; }
-    } else died = b + 30 + Math.floor(rnd() * 61);
-    if (died === 0) died = 1; // 0年は無い
+      if (k === 0) { kind = 'long'; span = 301 + Math.floor(rnd() * 400); }      // めちゃ長生き: 301〜700歳
+      else if (k === 1) { kind = 'short'; span = 1 + Math.floor(rnd() * 3); }   // 短命: 1〜3年
+      else { kind = 'unknown'; }                                                // 「？」
+    } else span = 30 + Math.floor(rnd() * 61);                                  // ふつう: 30〜90年
+    if (span != null) { died = b + span; if (b < 0 && died >= 0) died += 1; }   // 紀元0年は無い（前1の次は1）
     return { born: b, died, kind, text: '（' + yearStr(b) + '〜' + (died == null ? '？' : yearStr(died)) + '）' };
   }
   const YEARS_NOTE = { long: 'めちゃ長生き', short: '短命' };
