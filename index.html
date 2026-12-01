@@ -1661,11 +1661,15 @@ button:disabled { opacity: .45; cursor: default; }
   const isNode = typeof module !== 'undefined' && module.exports;
   const C = isNode ? require('./cards.js') : root.OJC;
 
-  const ENGINE_VER = 1;
+  const ENGINE_VER = 2; // 2: 時間制限なし（meta.untimed。仕様 §12 U1）
   const MIN_PLAYERS = 3, MAX_PLAYERS = 10, ROUNDS = 2, THEMES = 30, MAX_ANSWER = 15;
   const LIMIT = { merge: 60000, answer: 120000, reveal: 10000, vote: 30000, result: 20000 };
   const KINDS = ['next', 'to'];
   const MODES = ['nerai', 'muchaburi'];
+  /** 時間制限なし（§12 U1）で締め切りを外す場面＝人が考える・操作する場面。reveal・result は表示だけなので時間で進める */
+  const UNTIMED_PHASES = ['merge', 'answer', 'vote'];
+  /** 場面の持ち時間（ミリ秒）。時間制限なしの考える場面は Infinity、持ち時間の無い場面（final）は undefined */
+  const limitOf = (untimed, phase) => (untimed && UNTIMED_PHASES.includes(phase) ? Infinity : LIMIT[phase]);
 
   /** 発表の順: Pr を pid 順に並べ、lcg(mix(seed,'order')) で Fisher–Yates（末尾から） */
   function revealOrder(pids, seed) {
@@ -1715,7 +1719,7 @@ button:disabled { opacity: .45; cursor: default; }
     const st = {
       phase: 'merge', round: 0, step: 0, start: meta.createdAt, stopped: null,
       P: [Array.from(meta.players || [])], names: Object.assign({}, meta.names || {}), parents: [], total: {}, rounds: [],
-      merge: {}, answered: {}, voted: {}, cur: null,
+      merge: {}, answered: {}, voted: {}, cur: null, untimed: !!(meta && meta.untimed === true),
     };
     const bad = badMeta(meta);
     if (bad) { st.stopped = bad; return finish(st); }
@@ -1726,13 +1730,14 @@ button:disabled { opacity: .45; cursor: default; }
     const inP = (pid) => P().includes(pid);
     const seed = () => meta.rounds[st.round].seed;
     const begin = (phase, t) => { st.phase = phase; st.start = t; };
+    const lim = (phase) => limitOf(st.untimed, phase);
 
     // ---- 合体（§9 H1〜H3） ----
     const startMerge = () => { cur = { hands: C.hands(D, seed(), P()) }; };
     const cardsOf = (idx) => idx.map((i) => D.cards[i]);
     /** その人の合体の情報: 手札の番号 hi、決定の版、引き直しの時刻、数える版 */
     const mergeOf = (pid) => {
-      const H = cur.hands[pid], dl = st.start + LIMIT.merge;
+      const H = cur.hands[pid], dl = st.start + lim('merge');
       const all = versions(pickRec[st.round] && pickRec[st.round][pid]).filter((v) => v.t >= st.start && v.t < dl && (v.h === 0 || v.h === 1));
       const ok = (v, hi) => v.h === hi && C.validPick(cardsOf(H[hi]), normPick(v));
       const done0 = all.find((v) => v.done === true && ok(v, 0));
@@ -1762,7 +1767,7 @@ button:disabled { opacity: .45; cursor: default; }
     };
 
     // ---- テーマの答え ----
-    const answerVersions = (pid) => versions(ansRec[st.round] && ansRec[st.round][pid]).filter((v) => v.t >= st.start && v.t < st.start + LIMIT.answer && cleanAnswer(v.a) != null);
+    const answerVersions = (pid) => versions(ansRec[st.round] && ansRec[st.round][pid]).filter((v) => v.t >= st.start && v.t < st.start + lim('answer') && cleanAnswer(v.a) != null);
     const answerClose = () => {
       let mx = -Infinity;
       for (const p of P()) { const vs = answerVersions(p); if (!vs.length) return null; mx = Math.max(mx, vs[0].t); }
@@ -1779,7 +1784,7 @@ button:disabled { opacity: .45; cursor: default; }
     // ---- 投票（§9 H5） ----
     const voteOf = (pid) => {
       const v = voteRec[st.round] && voteRec[st.round][pid];
-      if (!v || typeof v.t !== 'number' || v.t < st.start || v.t >= st.start + LIMIT.vote) return null;
+      if (!v || typeof v.t !== 'number' || v.t < st.start || v.t >= st.start + lim('vote')) return null;
       if (v.first === pid || !inP(v.first)) return null;
       const out = { first: v.first, t: v.t };
       if (P().length >= 4 && v.second != null && v.second !== v.first && v.second !== pid && inP(v.second)) out.second = v.second;
@@ -1832,8 +1837,8 @@ button:disabled { opacity: .45; cursor: default; }
       if (st.phase === 'final') break;
       const m = markOf(st);
       if (a.k === 'to') {
-        const lim = LIMIT[st.phase];
-        if (!lim || a.f !== m || a.t < st.start + lim) continue;
+        const L = lim(st.phase); // 時間制限なしの考える場面は Infinity → to は効かない
+        if (!L || a.f !== m || a.t < st.start + L) continue;
         if (st.phase === 'merge') finishMerge(a.t, false);
         else if (st.phase === 'answer') finishAnswer(a.t, false);
         else if (st.phase === 'reveal') { if (st.step + 1 < cur.order.length) { st.step += 1; begin('reveal', a.t); } else begin('vote', a.t); }
@@ -1861,7 +1866,8 @@ button:disabled { opacity: .45; cursor: default; }
   }
   function finish(st) {
     st.mark = markOf(st);
-    st.deadline = !st.stopped && LIMIT[st.phase] ? st.start + LIMIT[st.phase] : null;
+    const L = limitOf(st.untimed, st.phase);
+    st.deadline = !st.stopped && L && Number.isFinite(L) ? st.start + L : null; // 時間制限なしの考える場面は null
     return st;
   }
   function standings(st) {
@@ -1884,7 +1890,7 @@ button:disabled { opacity: .45; cursor: default; }
     return { hand, pick, name: cut.name, parts: cut.parts, intro, years, portrait, honke: C.isHonke(hand, pick), answer: res.answers ? res.answers[pid] : null };
   }
 
-  const api = { ENGINE_VER, MIN_PLAYERS, MAX_PLAYERS, ROUNDS, THEMES, MAX_ANSWER, LIMIT, KINDS, MODES, revealOrder, badMeta, versions, cleanAnswer, replay, standings, figure };
+  const api = { ENGINE_VER, MIN_PLAYERS, MAX_PLAYERS, ROUNDS, THEMES, MAX_ANSWER, LIMIT, UNTIMED_PHASES, limitOf, KINDS, MODES, revealOrder, badMeta, versions, cleanAnswer, replay, standings, figure };
   if (isNode) module.exports = api;
   else root.OJE = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);
@@ -1917,7 +1923,7 @@ button:disabled { opacity: .45; cursor: default; }
     const curTid = "root.child('" + base + "/current').val() === newData.child('tid').val()";
     return {
       presence: { $pid: Object.assign({ '.write': true, '.validate': "newData.hasChildren(['name','lastSeen']) && " + str('name', 12) + " && newData.child('lastSeen').isNumber() && " + optStr('icon', 20) }, only(['name', 'lastSeen', 'icon'])) },
-      settings: Object.assign({ '.write': true, '.validate': "newData.hasChildren(['mode','reroll']) && " + enumOf('mode', E.MODES) + " && newData.child('reroll').isBoolean()" }, only(['mode', 'reroll'])),
+      settings: Object.assign({ '.write': true, '.validate': "newData.hasChildren(['mode','reroll']) && " + enumOf('mode', E.MODES) + " && newData.child('reroll').isBoolean()" }, only(['mode', 'reroll'], { untimed: { '.validate': 'newData.isBoolean()' } })),
       current: {
         '.write': '!data.exists() || !newData.exists()',
         '.validate': "newData.isString() && root.child('" + base + "/tables/' + newData.val() + '/meta').exists()",
@@ -1941,7 +1947,7 @@ button:disabled { opacity: .45; cursor: default; }
           meta: Object.assign({
             '.write': '!data.exists()',
             '.validate': "newData.hasChildren(['players','names','host','mode','reroll','parents','rounds','ver','createdAt']) && newData.child('players/2').exists() && !newData.child('players/" + E.MAX_PLAYERS + "').exists() && newData.child('host').isString() && " + enumOf('mode', E.MODES) + " && newData.child('reroll').isBoolean() && newData.child('rounds/1').exists() && !newData.child('rounds/2').exists() && newData.child('parents/1').exists() && newData.child('ver').isNumber() && newData.child('createdAt').val() === now",
-          }, only(['players', 'names', 'icons', 'host', 'mode', 'reroll', 'parents', 'rounds', 'ver', 'createdAt'])),
+          }, only(['players', 'names', 'icons', 'host', 'mode', 'reroll', 'parents', 'rounds', 'ver', 'createdAt'], { untimed: { '.validate': 'newData.isBoolean()' } })), // untimed: 時間制限なし（§12 U1）
           join: { $pid: Object.assign({ '.write': once(), '.validate': "newData.hasChildren(['name','t']) && " + str('name', 24) + ' && ' + optStr('icon', 20) + ' && ' + tNow }, only(['name', 'icon', 't'])) },
           picks: {
             $r: {
@@ -1982,6 +1988,7 @@ button:disabled { opacity: .45; cursor: default; }
     if (!raw || !raw.meta) return null;
     const m = raw.meta;
     const meta = { players: arr(m.players), names: m.names || {}, icons: m.icons || {}, host: m.host, mode: m.mode, reroll: m.reroll, parents: arr(m.parents), rounds: arr(m.rounds), ver: m.ver, createdAt: m.createdAt };
+    if (m.untimed === true) meta.untimed = true;
     return { id: tid, meta, log: F.seq(raw.log, 'a'), join: raw.join || {}, picks: byRound(raw.picks), rerolls: byRound(raw.rerolls), answers: byRound(raw.answers), votes: byRound(raw.votes), after: raw.after || null };
   }
   function derive(tree, D) {
@@ -1991,7 +1998,8 @@ button:disabled { opacity: .45; cursor: default; }
     if (table.meta.ver !== E.ENGINE_VER) return { table, st: null, verMismatch: true };
     return { table, st: E.replay(table.meta, table, D), verMismatch: false };
   }
-  function cleanSettings(s) { s = s || {}; return { mode: E.MODES.includes(s.mode) ? s.mode : 'nerai', reroll: s.reroll !== false }; }
+  /** 設定を整える。untimed（時間制限なし §12 U1）は真のときだけ持つ（他の設定を書くときに消さない） */
+  function cleanSettings(s) { s = s || {}; const o = { mode: E.MODES.includes(s.mode) ? s.mode : 'nerai', reroll: s.reroll !== false }; if (s.untimed === true) o.untimed = true; return o; }
   const cut = (s, n) => Array.from(String(s == null ? '' : s)).slice(0, n).join('');
   /** 人物年表に残す1件 */
   function hallEntry(D, table, st, r, pid) {
@@ -2032,7 +2040,9 @@ button:disabled { opacity: .45; cursor: default; }
       const names = {}, icons = {};
       for (const p of online) { names[p.pid] = p.name; if (p.icon) icons[p.pid] = p.icon; }
       const tid = F.newId();
-      await db.put('tables/' + tid + '/meta', { players, names, icons, host: pid, mode: s.mode, reroll: s.reroll, parents: [host, p2], rounds, ver: E.ENGINE_VER, createdAt: F.SERVER_TIME });
+      const meta = { players, names, icons, host: pid, mode: s.mode, reroll: s.reroll, parents: [host, p2], rounds, ver: E.ENGINE_VER, createdAt: F.SERVER_TIME };
+      if (s.untimed) meta.untimed = true; // 時間制限なし（§12 U1）。ありのときは書かない
+      await db.put('tables/' + tid + '/meta', meta);
       let ok = false;
       try { await db.put('current', tid); ok = true; } catch (e) { F.ignoreDenied(e); }
       if (!ok) {
@@ -2085,6 +2095,7 @@ button:disabled { opacity: .45; cursor: default; }
   function duty(tree, table, st, now, D) {
     if (!table || !st || st.stopped) return null;
     if (table.after) return typeof table.after.t === 'number' && now >= table.after.t + AFTER_STALL ? { kind: 'cleanup' } : null;
+    // 時間制限なしの考える場面は deadline が null → to を書かない（§12 U1）
     if (st.deadline != null && now >= st.deadline + TO_GRACE) return { kind: 'to', i: table.log.length, f: st.mark, deadline: st.deadline };
     const hall = (tree && tree.hall) || {}, honke = (tree && tree.honke) || {};
     for (let r = 0; r < st.rounds.length; r++) {
@@ -2105,7 +2116,7 @@ button:disabled { opacity: .45; cursor: default; }
   'use strict';
   // ======== 設定 ========
   const DB_URL = 'https://kama-fam-games-default-rtdb.asia-southeast1.firebasedatabase.app';
-  const VERSION = 'v1.0.0';
+  const VERSION = 'v1.1.0';
   const HOME_URL = '/';
   // =====================
   const F = window.FAMNET, E = window.OJE, G = window.GAME, C = window.OJC, P = window.OJP, Q = window.WAITQUIZ, D = window.ORI_DATA;
@@ -2364,6 +2375,8 @@ button:disabled { opacity: .45; cursor: default; }
       const list = h('ul', { class: 'people two' });
       const modeBtns = ['nerai', 'muchaburi'].map((m) => h('button', { onclick: () => act(() => G.Actions.patchSettings(S.db, S.tree && S.tree.settings, { mode: m }), 'set') }, MODE_NAME[m]));
       const rrBtns = [true, false].map((v) => h('button', { onclick: () => act(() => G.Actions.patchSettings(S.db, S.tree && S.tree.settings, { reroll: v }), 'set') }, v ? 'あり' : 'なし'));
+      const timeBtns = [false, true].map((v) => h('button', { onclick: () => act(() => G.Actions.patchSettings(S.db, S.tree && S.tree.settings, { untimed: v }), 'set') }, v ? 'なし（ゆっくり）' : 'あり'));
+      const timeNote = h('div', { class: 'note' });
       const modeNote = h('div', { class: 'note' });
       const startBtn = h('button', { class: 'btn', onclick: () => act(async () => {
         const on = online(); if (!on.some((p) => p.pid === S.me)) on.push({ pid: S.me, name: S.name, icon: S.icon });
@@ -2383,7 +2396,7 @@ button:disabled { opacity: .45; cursor: default; }
           h('div', { class: 'mincho', text: 'きまりごと' }),
           h('div', null, h('div', { class: 'field', text: 'モード' }), h('div', { class: 'seg' }, modeBtns), modeNote),
           h('div', null, h('div', { class: 'field', text: '引き直し（合体の間に1回、3枚まとめて）' }), h('div', { class: 'seg' }, rrBtns)),
-          h('div', { class: 'note', text: '2ラウンド。合体60秒、テーマ120秒。' })),
+          h('div', null, h('div', { class: 'field', text: '時間制限' }), h('div', { class: 'seg' }, timeBtns), timeNote)),
         h('div', { class: 'spacer' }), startBtn,
         h('div', { class: 'note center', text: '待合室にいる誰でも「はじめる」を押せます。押した人が1ラウンド目の親です。' }),
         h('button', { class: 'btn sub', onclick: () => goPage('hall') }, '人物年表を見る'), connLine());
@@ -2394,6 +2407,8 @@ button:disabled { opacity: .45; cursor: default; }
         list.replaceChildren(...on.map((p) => h('li', { class: p.pid === S.me ? 'me' : null }, iconEl(p.icon), p.name + (p.pid === S.me ? '（自分）' : ''))));
         modeBtns.forEach((b, i) => b.classList.toggle('on', ['nerai', 'muchaburi'][i] === s.mode));
         rrBtns.forEach((b, i) => b.classList.toggle('on', [true, false][i] === s.reroll));
+        timeBtns.forEach((b, i) => b.classList.toggle('on', [false, true][i] === !!s.untimed));
+        timeNote.textContent = s.untimed ? '2ラウンド。合体・テーマ・投票は全員がそろうまで待ちます（抜けた人がいたら「ゲームを中止」で戻れます）。' : '2ラウンド。合体60秒、テーマ120秒、投票30秒。';
         modeNote.textContent = s.mode === 'nerai' ? '合体の前にテーマが見えます。' : '合体のあとにテーマが出ます。';
         startBtn.textContent = n > E.MAX_PLAYERS ? '10人までです（いま' + n + '人）' : n < E.MIN_PLAYERS ? 'あと' + (E.MIN_PLAYERS - n) + '人を待っています' : 'はじめる（' + n + '人・' + MODE_NAME[s.mode] + '）';
         startBtn.disabled = n < E.MIN_PLAYERS || n > E.MAX_PLAYERS;
@@ -2440,7 +2455,9 @@ button:disabled { opacity: .45; cursor: default; }
   function timer(total) {
     const left = h('div', { class: 'r' }), fill = h('i'), bar = h('div', { class: 'timebar' }, fill);
     let last = null;
-    return { left, bar, upd: (deadline, beep) => { const ms = Math.max(0, deadline - serverNow()), sec = Math.ceil(ms / 1000); left.textContent = 'のこり ' + sec + '秒'; fill.style.width = Math.max(0, Math.min(100, ms / total * 100)) + '%'; if (beep && sec !== last && sec <= 5 && sec >= 1) SFX.tick(sec === 1); last = sec; return sec; } };
+    return { left, bar, upd: (deadline, beep) => {
+      if (deadline == null) { left.textContent = '時間制限なし'; fill.style.width = '100%'; last = null; return Infinity; } // 時間制限なし（§12 U1）
+      const ms = Math.max(0, deadline - serverNow()), sec = Math.ceil(ms / 1000); left.textContent = 'のこり ' + sec + '秒'; fill.style.width = Math.max(0, Math.min(100, ms / total * 100)) + '%'; if (beep && sec !== last && sec <= 5 && sec >= 1) SFX.tick(sec === 1); last = sec; return sec; } };
   }
   function peopleGrid(st, cls) {
     return h('ul', { class: 'people' }, st.P[st.round].map((p) => h('li', { class: (p === st.parents[st.round] ? 'oya ' : '') + (p === S.me ? 'me ' : '') + (cls ? cls(p) : '') }, realName(st, p) + (p === S.me ? '（自分）' : ''))));
@@ -2556,7 +2573,7 @@ button:disabled { opacity: .45; cursor: default; }
         S.tick = () => {
           const v = S.view; if (!v.st || v.st.phase !== 'answer') return;
           tm.upd(v.st.deadline);
-          const vs = E.versions(v.table.answers[r] && v.table.answers[r][S.me]).filter((x) => x.t >= v.st.start && x.t < v.st.deadline && E.cleanAnswer(x.a));
+          const vs = E.versions(v.table.answers[r] && v.table.answers[r][S.me]).filter((x) => x.t >= v.st.start && (v.st.deadline == null || x.t < v.st.deadline) && E.cleanAnswer(x.a));
           mineEl.textContent = vs.length ? E.cleanAnswer(vs[vs.length - 1].a) : '';
           grid.replaceChildren(peopleGrid(v.st, (p) => (v.st.answered[p] ? 'done' : 'wait')));
         };
@@ -2569,7 +2586,7 @@ button:disabled { opacity: .45; cursor: default; }
       const tm = timer(E.LIMIT.answer);
       const input = h('input', { class: 'in', type: 'text', enterkeyhint: 'send', maxlength: 30, value: S.draft[key] || '' });
       const cnt = h('span'), think = h('div', { style: 'font-weight:700' });
-      const expired = () => S.view.st && S.view.st.phase === 'answer' && serverNow() >= S.view.st.deadline;
+      const expired = () => S.view.st && S.view.st.phase === 'answer' && S.view.st.deadline != null && serverNow() >= S.view.st.deadline;
       const sendBtn = h('button', { class: 'btn', onclick: () => act(async () => {
         const a = E.cleanAnswer(input.value); if (!a) return;
         const n = myCount(S.view.table.answers, r); if (n > 999) return;
