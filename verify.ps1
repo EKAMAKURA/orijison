@@ -10,7 +10,11 @@ function Invoke-Step($name, [scriptblock]$block) {
 }
 Invoke-Step 'ビルド' { node build.cjs }
 Invoke-Step 'HTML 検査（外部参照なし・構文・🏠）' { node tests/check_html.cjs }
+Invoke-Step '札・切り取り・配り方・生没年' { node --test tests/cards.test.cjs }
+Invoke-Step '肖像画（型16×画風5・位置の決まり）' { node --test tests/portrait.test.cjs }
+Invoke-Step '進行の再生（合体・引き直し・答え・投票・途中参加）' { node --test tests/engine.test.cjs }
 Invoke-Step 'ルール（模擬RTDB・全ゲーム分）' { node --experimental-eventsource --test tests/rules.test.cjs }
+Invoke-Step '統合（模擬RTDB・2ラウンド通し・取り合い・人物年表）' { node --experimental-eventsource --test tests/integration.test.cjs }
 $results | Format-Table -AutoSize
 if ($results.判定 -contains 'FAIL') { Write-Host 'verify: FAIL' -ForegroundColor Red; exit 1 }
 Write-Host 'verify: PASS' -ForegroundColor Green
